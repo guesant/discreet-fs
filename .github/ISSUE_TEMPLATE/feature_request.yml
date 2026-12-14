@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Feature request
+description: Suggest an improvement or capability.
+title: "feat: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Focus on the problem to solve and who would benefit from the change.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need
+      description: What limitation or user need should this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior or capability you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What other approaches have you considered?
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add examples, mockups, or related issues if useful.
+    validations:
+      required: false

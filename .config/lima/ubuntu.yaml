@@ -1,12 +1,15 @@
 base:
   - template:_images/ubuntu-24.04
+
 vmType: qemu
 arch: x86_64
 cpus: 4
 memory: 4GiB
 disk: 30GiB
+
 mountType: 9p
 mounts: []
+
 containerd:
   system: false
   user: false
@@ -16,8 +19,10 @@ provision:
     file: probes/toolchain.sh
     path: /usr/local/libexec/discreetfs/toolchain-ready
     permissions: "0755"
+
   - mode: system
     file: provision/dependencies.sh
+
   - mode: system
     file: provision/toolchain.sh
 

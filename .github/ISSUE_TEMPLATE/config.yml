@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+blank_issues_enabled: true
+contact_links:
+  - name: Support and usage questions
+    url: https://github.com/guesant/discreet-fs/blob/main/SUPPORT.md
+    about: Find the right place for usage questions and troubleshooting.
+  - name: Report a security vulnerability
+    url: https://github.com/guesant/discreet-fs/security/advisories/new
+    about: Privately report a suspected security vulnerability.
+  - name: Sponsor DiscreetFS
+    url: https://github.com/sponsors/guesant
+    about: Help fund independent development and maintenance.

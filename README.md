@@ -110,9 +110,9 @@ The host only needs Lima and QEMU. From the shared checkout in the guest:
 
 ```bash
 mise install
-mise run check
-mise exec -- moon run discreetfs:verify
-mise exec -- moon run discreetfs:build
+moon run discreetfs:check
+moon run discreetfs:verify
+moon run discreetfs:build
 .build/discreetfs --help
 .build/discreetfs
 ```
@@ -126,26 +126,30 @@ Moon's cache is stored in `.cache/moon/` through a relative symlink.
 The TUI uses a workspace sidebar and shows the current shortcuts in the footer.
 Wide terminals show active mounts alongside details for the current selection.
 On narrow terminals, the current section appears in the header.
-Use Tab or the arrow keys to move between form fields, Ctrl+D to open the
-directory picker from a path field, Enter to open a directory and Space to
-select the current directory. Press Esc to go back or `q` from the workspace
-menu to quit.
+Use the up and down arrows in the sidebar to switch pages. Right moves into
+the active page, and Left returns to the sidebar. In a form, Tab and Shift+Tab
+move between controls. Enter starts and finishes editing a text field. While
+editing, Left and Right move the text cursor. Space cycles through options.
+Enter opens a focused Browse button or submits a focused Confirm button.
+Ctrl+D also opens the picker from a path field. In the picker, Enter opens a
+directory and Space selects the current directory. Esc goes back, and `q`
+quits from the sidebar.
 
 To add missing GPL notices to Go files and shell scripts, run
-`mise exec -- moon run discreetfs:license-apply` inside Lima. Run
-`mise exec -- moon run discreetfs:license-check` to check the complete notices
+`moon run discreetfs:license-apply` inside Lima. Run
+`moon run discreetfs:license-check` to check the complete notices
 and the repository's REUSE metadata without editing files. The
 `discreetfs:verify` task also verifies Go module checksums.
 
 | Run inside Lima | Scope |
 | --- | --- |
-| `mise run format:check` | Report formatting changes as a diff. |
-| `mise run format:fix` | Apply and verify Go formatting. |
-| `mise run lint:check` | Report Go lint and static analysis findings. |
-| `mise run lint:fix` | Apply supported lint fixes and report remaining findings. |
-| `mise run check` | Run both checks. Use this command in CI. |
-| `mise run fix` | Format, apply lint fixes, format again and validate. |
-| `mise run security:check` | Scan the module for known vulnerabilities using the Go vulnerability database. |
+| `moon run discreetfs:format-check` | Report formatting changes as a diff. |
+| `moon run discreetfs:format-fix` | Apply and verify Go formatting. |
+| `moon run discreetfs:lint-check` | Report Go lint and static analysis findings. |
+| `moon run discreetfs:lint-fix` | Apply supported lint fixes and report remaining findings. |
+| `moon run discreetfs:check` | Run both checks. Use this command in CI. |
+| `moon run discreetfs:fix` | Format, apply lint fixes, format again and validate. |
+| `moon run discreetfs:security-check` | Scan the module for known vulnerabilities using the Go vulnerability database. |
 
 GolangCI-Lint runs gofumpt, goimports and golines in that order. Imports are
 grouped into standard, external and project packages. Golines targets 120
@@ -236,6 +240,21 @@ discreetfs unmount ~/Workspace
 ```
 
 Every mount requires an explicit foreground or background execution mode.
+
+### Continuous integration
+
+GitHub Actions runs build, lint, formatting, Go tests, license and module
+verification, and the vulnerability scan in Lima. The final `ci-gate` job
+requires all six checks to succeed. The `go mod tidy -diff` advisory reports
+dependency manifest drift in its job log and the gate summary.
+
+After the workflow first runs on GitHub, configure `ci-gate` as the required
+status check for `main` in the repository ruleset or branch protection.
+Install the Renovate GitHub App for this repository to activate
+`.github/renovate.json`. Renovate can merge patch updates to Go module
+dependencies after the required gate passes. Other dependency and tool
+updates require manual review. Update the pinned Mise and Moon release URLs
+and SHA-256 checksums together in the Lima provisioning script.
 
 ## Motivation
 
