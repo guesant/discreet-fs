@@ -92,6 +92,39 @@ The original directory structure remains unchanged. Operations within projected 
 
 ## Quick start
 
+### Development environment
+
+The current executable provides a Hello World CLI and TUI through a shared
+application query. The filesystem and privacy examples below describe planned
+features.
+
+From the checkout root on a Linux x86-64 host with Lima 2.3 and QEMU installed:
+
+```bash
+limactl start --name=discreetfs-dev-mise --mount-only="$PWD:w" ./.config/lima/ubuntu.yaml
+limactl shell discreetfs-dev-mise
+```
+
+On NixOS, use `nix shell nixpkgs#qemu` first if QEMU is outside your PATH.
+Run all dependency, build, test and application commands inside the Lima guest.
+The host only needs Lima and QEMU. From the shared checkout in the guest:
+
+```bash
+mise install
+mise exec -- moon run discreetfs:check
+mise exec -- moon run discreetfs:build
+.build/discreetfs hello
+.build/discreetfs
+```
+
+Lima provisions Mise and Moon. Mise installs the Go version pinned in
+`.config/mise/config.toml`, and Moon uses it to verify and build the Go module.
+Tool configuration lives under `.config/`. Lima's Ubuntu template references
+separate provisioning and readiness scripts, and Moon reads its workspace and
+tasks from `.config/moon/`.
+Moon's cache is stored in `.cache/moon/` through a relative symlink.
+The terminal UI prints the greeting. Press `q`, Esc or Ctrl+C to exit.
+
 The following examples describe the planned command-line interface.
 
 ### Open the interactive interface
@@ -1602,6 +1635,18 @@ Configuration must not require an external database or network service.
 
 Sensitive configuration and diagnostic information should remain local and accessible only to the appropriate user.
 
+The configuration adapter resolves the `discreetfs` subdirectory in each XDG location. Unset and relative values use `~/.config`, `~/.local/state`, and `~/.cache` for configuration, state, and cache respectively. Runtime storage is unavailable unless `XDG_RUNTIME_DIR` is absolute. Resolution leaves directory creation to the operation that needs storage.
+
+### Adding a use case
+
+Use `HelloQuery` as the starting example. Define the interface consumed by CLI or TUI in application inbound ports, implement the handler in application queries for reads or commands for operations that change state, and wire it in bootstrap. Keep domain rules independent of adapters. When a handler needs an external resource, define the contract under application outbound ports and implement it in an outbound adapter. Configuration stays in the outbound adapter until a use case needs it.
+
+- Keep CLI command registration in the root command. Each command owns its arguments, flags and output in its own file. Give a group of related subcommands its own package when they share logic.
+- Keep Bubble Tea startup in the TUI entry point. Each screen owns its state, input handling and rendering. Add a navigation model when a second screen needs routing, and give multi-step workflows their own package when their state and behavior grow.
+- Group related commands, queries and ports by capability as they grow, such as mount management or privacy. Both adapters call the same handlers. Bootstrap wires dependencies and leaves validation and orchestration to the handlers.
+
+The CLI writes command results to stdout and diagnostics to stderr. Exit status is `0` for success, `2` for invalid invocation, and `1` for operational failure. Bootstrap uses `log/slog` for operational diagnostics. Log statements should describe the operation and avoid logging paths, directory names, and raw errors that may contain them.
+
 ### Repository structure
 
 ```text
@@ -1660,6 +1705,9 @@ discreet-fs/
 The proposed structure may evolve as implementation requirements and module boundaries are validated.
 
 ### Testing
+
+Automated tests, including CLI and TUI end-to-end coverage, are planned for v1.
+The v0 MVP uses build checks and manual verification inside Lima.
 
 The architecture must support testing domain logic and application use cases independently of FUSE sessions, graphical environments and desktop services.
 
