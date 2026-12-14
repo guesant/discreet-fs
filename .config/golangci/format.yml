@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+version: "2"
+run:
+  relative-path-mode: gitroot
+formatters:
+  enable: [gofumpt, goimports, golines]
+  settings:
+    gofumpt:
+      module-path: github.com/guesant/discreet-fs
+    goimports:
+      local-prefixes: [github.com/guesant/discreet-fs]
+    golines:
+      max-len: 120
+      tab-len: 8
+      shorten-comments: false
+      reformat-tags: false
+  exclusions:
+    generated: strict
+    paths: ['(^|/)(vendor|\.build|\.cache)(/|$)']

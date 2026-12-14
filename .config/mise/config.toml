@@ -1,2 +1,28 @@
 [tools]
 go = "1.26.12"
+"go:github.com/google/addlicense" = "1.2.0"
+uv = "0.11.0"
+"pipx:reuse" = { version = "6.3.0", uvx_args = "--python /usr/bin/python3" }
+"aqua:golangci/golangci-lint" = "2.16.0"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"
+
+[tasks."format:check"]
+run = "moon run discreetfs:format-check"
+
+[tasks."format:fix"]
+run = "moon run discreetfs:format-fix"
+
+[tasks."lint:check"]
+run = "moon run discreetfs:lint-check"
+
+[tasks."lint:fix"]
+run = "moon run discreetfs:lint-fix"
+
+[tasks."check"]
+run = "moon run discreetfs:check"
+
+[tasks."fix"]
+run = "moon run discreetfs:fix"
+
+[tasks."security:check"]
+run = "moon run discreetfs:security-check"

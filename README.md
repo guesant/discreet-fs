@@ -9,7 +9,7 @@
 ![Architecture](https://img.shields.io/badge/Architecture-Hexagonal-475569?style=flat-square&labelColor=0b1120)
 ![CQRS](https://img.shields.io/badge/Pattern-CQRS-475569?style=flat-square&labelColor=0b1120)
 ![Execution](https://img.shields.io/badge/Execution-Daemonless-475569?style=flat-square&labelColor=0b1120)
-![Status](https://img.shields.io/badge/Status-Planning-b45309?style=flat-square&labelColor=0b1120)
+![Status](https://img.shields.io/badge/Status-CLI%20%2F%20TUI-2563eb?style=flat-square&labelColor=0b1120)
 [![Made in Brazil](https://img.shields.io/badge/Made_in-%F0%9F%87%A7%F0%9F%87%B7%20Brazil-009440?style=flat-square&labelColor=0b1120)](https://en.wikipedia.org/wiki/Brazil)
 
 **Browse your projects without exposing all of them.**
@@ -18,7 +18,7 @@ DiscreetFS is a FUSE-based virtual filesystem written in Go that organizes exist
 
 It provides alternative filesystem views without moving, renaming or duplicating source files. Optional desktop privacy integrations aim to reduce the exposure of original paths through search indexes, recent file lists and directory histories.
 
-**Status:** Planning and initial development. Features and commands described in this document represent the planned implementation.
+**Status:** CLI and TUI filesystem workflows are available on Linux. The graphical interface and desktop privacy integrations are planned.
 
 ## TL;DR
 
@@ -94,9 +94,8 @@ The original directory structure remains unchanged. Operations within projected 
 
 ### Development environment
 
-The current executable provides a Hello World CLI and TUI through a shared
-application query. The filesystem and privacy examples below describe planned
-features.
+The executable provides the mount, preview, profile and management commands
+described below. Start it without arguments from a terminal to open the TUI.
 
 From the checkout root on a Linux x86-64 host with Lima 2.3 and QEMU installed:
 
@@ -111,21 +110,62 @@ The host only needs Lima and QEMU. From the shared checkout in the guest:
 
 ```bash
 mise install
-mise exec -- moon run discreetfs:check
+mise run check
+mise exec -- moon run discreetfs:verify
 mise exec -- moon run discreetfs:build
-.build/discreetfs hello
+.build/discreetfs --help
 .build/discreetfs
 ```
 
-Lima provisions Mise and Moon. Mise installs the Go version pinned in
-`.config/mise/config.toml`, and Moon uses it to verify and build the Go module.
+Lima provisions Mise and Moon. Mise installs Go, GolangCI-Lint, govulncheck,
+addlicense and REUSE using the versions pinned in `.config/mise/config.toml`.
 Tool configuration lives under `.config/`. Lima's Ubuntu template references
 separate provisioning and readiness scripts, and Moon reads its workspace and
 tasks from `.config/moon/`.
 Moon's cache is stored in `.cache/moon/` through a relative symlink.
-The terminal UI prints the greeting. Press `q`, Esc or Ctrl+C to exit.
+The TUI uses a workspace sidebar and shows the current shortcuts in the footer.
+Wide terminals show active mounts alongside details for the current selection.
+On narrow terminals, the current section appears in the header.
+Use Tab or the arrow keys to move between form fields, Ctrl+D to open the
+directory picker from a path field, Enter to open a directory and Space to
+select the current directory. Press Esc to go back or `q` from the workspace
+menu to quit.
 
-The following examples describe the planned command-line interface.
+To add missing GPL notices to Go files and shell scripts, run
+`mise exec -- moon run discreetfs:license-apply` inside Lima. Run
+`mise exec -- moon run discreetfs:license-check` to check the complete notices
+and the repository's REUSE metadata without editing files. The
+`discreetfs:verify` task also verifies Go module checksums.
+
+| Run inside Lima | Scope |
+| --- | --- |
+| `mise run format:check` | Report formatting changes as a diff. |
+| `mise run format:fix` | Apply and verify Go formatting. |
+| `mise run lint:check` | Report Go lint and static analysis findings. |
+| `mise run lint:fix` | Apply supported lint fixes and report remaining findings. |
+| `mise run check` | Run both checks. Use this command in CI. |
+| `mise run fix` | Format, apply lint fixes, format again and validate. |
+| `mise run security:check` | Scan the module for known vulnerabilities using the Go vulnerability database. |
+
+GolangCI-Lint runs gofumpt, goimports and golines in that order. Imports are
+grouped into standard, external and project packages. Golines targets 120
+columns and preserves comments and struct tags. Format and lint each use one
+configuration under `.config/golangci/` for both checking and fixing.
+The lint policy is adapted from maratori's Golden Config. Both scopes exclude
+vendored files, build and cache directories, and Go files with the standard
+generated-code marker. Gosec checks source code for insecure patterns during lint.
+Govulncheck queries current vulnerability data and reports findings for manual
+review.
+
+The source documents four narrow gosec exceptions. The FUSE adapters open
+the user-selected mount directory for validation and locking. The process
+adapter launches the current executable with a fixed worker argument, and the
+unmount adapter passes the verified mount point after `fusermount3`'s option
+terminator.
+
+Mount points must already exist, be empty and be outside the source directory.
+The source directory must also be outside the mount point. Privacy examples
+illustrate planned integrations.
 
 ### Open the interactive interface
 
@@ -483,7 +523,8 @@ Each name can be configured independently.
 
 Unspecified names retain their default values. Invalid or conflicting names must result in an error.
 
-Custom projection names affect only the virtual filesystem.
+Custom projection names affect only the virtual filesystem. The default strategy
+is Compact when a command omits `--strategy`.
 
 ### Strategy comparison
 
@@ -555,6 +596,17 @@ The projection system must account for:
 - Directory and path length limitations.
 
 Naming conflicts must not silently hide source directories or overwrite existing files.
+
+Prefix segments use uppercase NFC-normalized Unicode characters. A dot prefix
+segment is encoded as `%2E` because `.` is reserved in Linux path lookup. Terminal
+entries preserve the original name. Discovery includes immediate real directories,
+including hidden ones. Symbolic links inside a projected directory retain native
+symlink behavior. A conflict during automatic refresh leaves the last valid
+projection available. Run `discreetfs reload TARGET` to check the refresh explicitly.
+
+Use directories within the same projected terminal for atomic rename and hard
+link operations. Moving between terminals may require copying and deleting via
+the calling tool, as it does across filesystem boundaries.
 
 ## Objectives
 
@@ -735,7 +787,7 @@ All interfaces will share the same application core, commands, queries, validati
 
 ### Command-line interface
 
-The CLI will support:
+The CLI supports:
 
 - Explicit arguments and options.
 - Predictable exit codes.
@@ -752,7 +804,7 @@ Running DiscreetFS without arguments opens the TUI.
 discreetfs
 ```
 
-Inspired by the command-line experience of [Lima](https://github.com/lima-vm/lima), the TUI will support:
+The TUI supports these filesystem workflows:
 
 - Selecting source directories and mount points.
 - Selecting projection strategies.
@@ -762,7 +814,10 @@ Inspired by the command-line experience of [Lima](https://github.com/lima-vm/lim
 - Configuring mount permissions.
 - Reviewing mount configurations.
 - Listing and inspecting active mounts.
-- Unmounting filesystems.
+- Reloading or unmounting filesystems.
+
+Planned privacy workflows include:
+
 - Detecting privacy providers.
 - Auditing directories.
 - Reviewing and applying privacy configurations.
@@ -774,7 +829,6 @@ flowchart TD
     Menu --> New["Create mount"]
     Menu --> Manage["Manage mounts"]
     Menu --> Preview["Preview projection"]
-    Menu --> Privacy["Privacy Integration"]
     Menu --> Exit["Exit"]
 
     New --> Source["Select source and target"]
@@ -824,6 +878,12 @@ The GUI is intended to be distributed separately to keep graphical dependencies 
 | discreetfs list | List active mounts. |
 | discreetfs inspect | Inspect a mount. |
 | discreetfs tree | Preview a projection. |
+| discreetfs reload | Rebuild a mounted projection immediately. |
+| discreetfs discover | List immediate source directories. |
+| discreetfs resolve | Translate a virtual path to its source path. |
+| discreetfs paths | Find virtual paths for an original directory name. |
+| discreetfs validate | Check mount configuration without mounting. |
+| discreetfs profile | Save, list, show or delete reusable mount configurations. |
 | discreetfs completion | Generate shell completion scripts. |
 
 ### Mount options
@@ -871,6 +931,46 @@ discreetfs tree ~/Projects --strategy both
 ```
 
 Custom projection names can also be used in previews.
+
+### Resolve and validate projections
+
+```bash
+discreetfs discover ~/Projects
+discreetfs paths ~/Projects Amber --strategy both --json
+discreetfs resolve ~/Projects A/M/B/E/Amber/file.txt
+discreetfs validate ~/Projects ~/Workspace --strategy both --read-only
+discreetfs reload ~/Workspace
+```
+
+### Reuse a mount configuration
+
+```bash
+discreetfs profile save presentation ~/Projects ~/Workspace --strategy both --read-only
+discreetfs profile list
+discreetfs profile show presentation
+discreetfs mount --profile presentation --background
+discreetfs profile delete presentation
+```
+
+Profiles use private JSON files under `$XDG_CONFIG_HOME/discreetfs/profiles`.
+Saving an existing name replaces that profile. Choose the execution mode each
+time you mount. The remaining mount settings come from the selected profile.
+
+### Run under a service manager
+
+Use the foreground mode so the service manager can supervise the FUSE process.
+For example, a systemd user unit can use the following service configuration.
+
+```ini
+[Service]
+Type=simple
+ExecStart=/absolute/path/to/discreetfs mount --profile presentation --foreground
+KillSignal=SIGTERM
+```
+
+The CLI prints `Mount ready` after FUSE is serving the mount. SIGTERM and Ctrl+C
+request a normal unmount. Close open files or leave the mount directory before
+stopping the service so a busy mount can be released.
 
 ### List active mounts
 
@@ -1639,7 +1739,7 @@ The configuration adapter resolves the `discreetfs` subdirectory in each XDG loc
 
 ### Adding a use case
 
-Use `HelloQuery` as the starting example. Define the interface consumed by CLI or TUI in application inbound ports, implement the handler in application queries for reads or commands for operations that change state, and wire it in bootstrap. Keep domain rules independent of adapters. When a handler needs an external resource, define the contract under application outbound ports and implement it in an outbound adapter. Configuration stays in the outbound adapter until a use case needs it.
+Use the projection preview query as the starting example. Define the interface consumed by CLI or TUI in application inbound ports, implement the handler in application queries for reads or commands for operations that change state, and wire it in bootstrap. Keep domain rules independent of adapters. When a handler needs an external resource, define the contract under application outbound ports and implement it in an outbound adapter. Configuration stays in the outbound adapter until a use case needs it.
 
 - Keep CLI command registration in the root command. Each command owns its arguments, flags and output in its own file. Give a group of related subcommands its own package when they share logic.
 - Keep Bubble Tea startup in the TUI entry point. Each screen owns its state, input handling and rendering. Add a navigation model when a second screen needs routing, and give multi-step workflows their own package when their state and behavior grow.
@@ -1851,50 +1951,50 @@ flowchart TD
 
 ### Core and projection
 
-- [ ] Source directory discovery.
-- [ ] Prefix tree implementation.
-- [ ] Shortest Unique Prefix algorithm.
-- [ ] Compact projection.
-- [ ] Expanded projection.
-- [ ] Combined projections.
-- [ ] Custom projection names.
-- [ ] Unicode and naming conflict handling.
-- [ ] Projection previews.
-- [ ] Path resolution.
+- [x] Source directory discovery.
+- [x] Prefix tree implementation.
+- [x] Shortest Unique Prefix algorithm.
+- [x] Compact projection.
+- [x] Expanded projection.
+- [x] Combined projections.
+- [x] Custom projection names.
+- [x] Unicode and naming conflict handling.
+- [x] Projection previews.
+- [x] Path resolution.
 
 ### Filesystem and mount lifecycle
 
-- [ ] Go-FUSE integration.
-- [ ] Synthetic directories.
-- [ ] Original terminal directory names.
-- [ ] Transparent filesystem operations.
-- [ ] Read-only and writable mounts.
-- [ ] Foreground execution.
-- [ ] Background execution.
-- [ ] Mount readiness confirmation.
-- [ ] Independent mount management.
-- [ ] Native mount discovery.
-- [ ] Native unmounting.
-- [ ] Filesystem change monitoring.
-- [ ] Cache consistency between projections.
+- [x] Go-FUSE integration.
+- [x] Synthetic directories.
+- [x] Original terminal directory names.
+- [x] Transparent filesystem operations.
+- [x] Read-only and writable mounts.
+- [x] Foreground execution.
+- [x] Background execution.
+- [x] Mount readiness confirmation.
+- [x] Independent mount management.
+- [x] Native mount discovery.
+- [x] Native unmounting.
+- [x] Filesystem change monitoring.
+- [x] Cache consistency between projections.
 
 ### Command-line interface
 
-- [ ] Cobra command structure.
-- [ ] Argument and option validation.
-- [ ] Shell completion.
-- [ ] Structured JSON output.
-- [ ] Mount inspection.
-- [ ] Reusable mount configurations.
-- [ ] Service manager integration.
+- [x] Cobra command structure.
+- [x] Argument and option validation.
+- [x] Shell completion.
+- [x] Structured JSON output.
+- [x] Mount inspection.
+- [x] Reusable mount configurations.
+- [x] Service manager integration.
 
 ### Terminal user interface
 
-- [ ] Default interactive entry point.
-- [ ] Interactive source and target selection.
-- [ ] Projection configuration.
-- [ ] Interactive projection previews.
-- [ ] Mount management.
+- [x] Default interactive entry point.
+- [x] Interactive source and target selection.
+- [x] Projection configuration.
+- [x] Interactive projection previews.
+- [x] Mount management.
 - [ ] Privacy provider inspection.
 - [ ] Privacy configuration assistant.
 
@@ -1945,9 +2045,10 @@ flowchart TD
 
 ## Project status
 
-**Project in planning and initial development.**
+**CLI and TUI filesystem workflows are available on Linux.**
 
-The features, commands, interfaces, integrations and architectural decisions described in this document represent objectives and planned requirements, not necessarily implemented or available functionality.
+The roadmap tracks work on desktop privacy integrations, the graphical interface,
+packaging and automated coverage.
 
 Privacy provider support will depend on technical feasibility, available interfaces and compatibility testing.
 

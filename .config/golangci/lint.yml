@@ -1,0 +1,102 @@
+# SPDX-FileCopyrightText: 2021-2025 Marat Reimers
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: MIT
+# Adapted from https://github.com/maratori/golangci-lint-config (Golden Config for v2.15.0).
+# Upstream revision: 035016b7ced4086a66f6b83b4f9c1039da1661b6
+version: "2"
+run:
+  relative-path-mode: gitroot
+  modules-download-mode: readonly
+  issues-exit-code: 10
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+linters:
+  default: standard
+  enable:
+    - asciicheck
+    - bidichk
+    - cyclop
+    - depguard
+    - dupl
+    - durationcheck
+    - errname
+    - errorlint
+    - funlen
+    - gocognit
+    - goconst
+    - gocritic
+    - gosec
+    - makezero
+    - mnd
+    - modernize
+    - nestif
+    - nilnesserr
+    - noctx
+    - nolintlint
+    - perfsprint
+    - prealloc
+    - recvcheck
+    - revive
+    - sloglint
+    - unconvert
+    - unparam
+    - wastedassign
+  settings:
+    cyclop:
+      max-complexity: 30
+      package-average: 10.0
+    funlen:
+      lines: 100
+      statements: 50
+    gocognit:
+      min-complexity: 20
+    goconst:
+      min-len: 3
+      min-occurrences: 2
+      numbers: true
+      min: 2
+      ignore-calls: false
+    mnd:
+      checks:
+        - argument
+        - case
+        - condition
+        - operation
+        - return
+        - assign
+      ignored-numbers: []
+      ignored-files: []
+      ignored-functions: []
+    errcheck:
+      check-blank: true
+      check-type-assertions: true
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    depguard:
+      rules:
+        domain:
+          files: ['**/src/internal/domain/**/*.go']
+          allow: ['$gostd', github.com/guesant/discreet-fs/src/internal/domain/, golang.org/x/text/unicode/norm$]
+        application:
+          files: ['**/src/internal/application/**/*.go']
+          deny:
+            - pkg: github.com/guesant/discreet-fs/src/internal/adapters
+            - pkg: github.com/guesant/discreet-fs/src/internal/bootstrap
+            - pkg: github.com/guesant/discreet-fs/src/cmd
+        adapters:
+          files: ['**/src/internal/adapters/**/*.go']
+          deny:
+            - pkg: github.com/guesant/discreet-fs/src/internal/bootstrap
+            - pkg: github.com/guesant/discreet-fs/src/cmd
+  exclusions:
+    generated: strict
+    rules:
+      # Golden Config leaves documentation of internal exports to the package author.
+      - text: "should have a package comment"
+        linters: [revive]
+      - text: "exported .* should have comment"
+        linters: [revive]
+    paths: ['(^|/)(vendor|\.build|\.cache)(/|$)']
