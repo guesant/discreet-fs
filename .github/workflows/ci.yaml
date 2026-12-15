@@ -136,8 +136,8 @@ jobs:
                   (.results | type == "array")
                 ))
               )
-            ' "$path" > /dev/null; then
-              printf 'Missing or invalid SARIF report: %s\n' "$path" >&2
+            ' "${path}" > /dev/null; then
+              printf 'Missing or invalid SARIF report: %s\n' "${path}" >&2
               exit 1
             fi
           done
