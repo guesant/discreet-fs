@@ -1,0 +1,79 @@
+name: Package installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.target.os }} / ${{ matrix.target.arch }}
+    runs-on: ${{ matrix.target.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - {os: linux, arch: amd64, runner: ubuntu-24.04}
+          - {os: linux, arch: arm64, runner: ubuntu-24.04-arm}
+          - {os: windows, arch: amd64, runner: windows-2025}
+          - {os: windows, arch: arm64, runner: windows-11-arm}
+          - {os: darwin, arch: amd64, runner: macos-15-intel}
+          - {os: darwin, arch: arm64, runner: macos-15}
+    env:
+      GOOS: ${{ matrix.target.os }}
+      GOARCH: ${{ matrix.target.arch }}
+      CGO_ENABLED: '0'
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+        env:
+          GIT_DEFAULT_HASH: sha256
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+          architecture: ${{ matrix.target.arch == 'amd64' && 'x64' || 'arm64' }}
+      - name: Resolve version and build
+        id: build
+        shell: bash
+        run: bash .tools/package/common/build.sh
+      - name: Validate staged CLI
+        shell: bash
+        env:
+          PACKAGE_PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
+        run: '"${PACKAGE_PYTHON}" .tools/package/common/verify.py smoke'
+      - name: Package and verify Linux
+        if: matrix.target.os == 'linux'
+        shell: bash
+        run: bash .tools/package/linux/package.sh
+      - name: Package and verify Windows
+        if: matrix.target.os == 'windows'
+        shell: pwsh
+        run: ./.tools/package/windows/package.ps1
+      - name: Package and verify macOS
+        if: matrix.target.os == 'darwin'
+        shell: bash
+        run: bash .tools/package/macos/package.sh
+      - name: Write package checksums
+        shell: bash
+        env:
+          PACKAGE_PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
+        run: '"${PACKAGE_PYTHON}" .tools/package/common/verify.py checksums'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.build.outputs.name }}
+          path: .build/package/dist/*
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0

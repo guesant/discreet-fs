@@ -1,14 +1,14 @@
 # Project status and roadmap
 
-DiscreetFS currently provides Linux CLI and TUI workflows for projecting
-directories and managing independent FUSE mounts. The repository's documented
-distribution path is [a source build](../getting-started/installation.md).
+DiscreetFS provides CLI and TUI workflows for organizing directories into
+virtual projections. See the [platform support table](../getting-started/installation.md#platform-support)
+for available builds and capabilities.
 
 ## Available
 
 - Directory discovery, Compact and Expanded projections, combined mounts,
   custom projection root names, previews, validation, and path mapping.
-- Writable and read-only FUSE mounts, explicit foreground and background
+- Writable and read-only mounts on Linux, explicit foreground and background
   execution, readiness checks, Linux mount discovery, native unmounting, and
   automatic or explicit refresh.
 - CLI profiles, JSON output, shell completion, and foreground operation under
@@ -27,11 +27,10 @@ See [FUSE adapter behavior](../architecture/filesystem.md).
 | CLI and TUI | Improve workflow coverage, add interactive provider inspection and a privacy configuration assistant as the provider architecture becomes available. |
 | Privacy Integration | Design detection, audit, previews, exclusions, selective history and thumbnail cleanup, restoration, source preparation, declarative setup, and desktop adapters. See the [provider proposal](../architecture/privacy-integration.md). |
 | Graphical interface | Evaluate Fyne for a separately distributed GUI with directory selection, previews, mount and profile management, privacy management, notifications, and optional tray integration. |
-| Distribution and platforms | Evaluate Nix packaging, Home Manager integration, distribution packages, automated releases, and additional operating systems. |
+| Distribution and platforms | Evaluate Nix packaging, Home Manager integration, public releases, and native mount support on Windows and macOS. |
 | Quality and security | Expand unit, use-case, filesystem and provider integration, and CLI/TUI end-to-end tests. Measure metadata and concurrent access performance. Validate behavior with desktop environments, file managers, and editors, and continue security review and documentation maintenance. |
 
-Desktop Privacy Integration and the GUI are design-stage work. Additional
-operating systems and package formats are outside the current documented support.
+Desktop Privacy Integration and the GUI are design-stage work.
 
 ## Design priorities
 

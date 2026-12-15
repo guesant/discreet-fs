@@ -6,6 +6,9 @@ page. From the mount or preview form and the mount list, Left returns to
 the sidebar when you are outside a text field. The footer shows shortcuts for the current screen, and
 `q` quits from the sidebar.
 
+On macOS and Windows, the preview builds provide the projection editor and
+preview. The mount creation and management steps below apply to Linux.
+
 ## Preview or create a mount
 
 Choose **Preview projection** or **Create mount**. Use Tab and Shift+Tab to move between form

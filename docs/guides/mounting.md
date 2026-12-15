@@ -1,10 +1,10 @@
 # Manage and troubleshoot mounts
 
-Start with an existing source directory and an accessible, empty mount point.
+This guide covers mounting with the current Linux adapter. Start with an existing source directory and an accessible, empty mount point.
 Paths are made absolute and symlinks are resolved. The two canonical paths
 must differ and neither may contain the other. Use
 [`validate`](../reference/cli.md#mount-and-manage-projections) to check paths
-and projection configuration before attempting a FUSE mount.
+and projection configuration before mounting.
 
 ## Mount and inspect a workspace
 

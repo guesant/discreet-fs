@@ -26,16 +26,14 @@ import (
 	"github.com/guesant/discreet-fs/src/internal/adapters/inbound/tui"
 	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/config"
 	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/filesystem"
-	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/fusefs"
-	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/mountinfo"
-	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/process"
-	mountcommand "github.com/guesant/discreet-fs/src/internal/application/commands/mount"
 	profilecommand "github.com/guesant/discreet-fs/src/internal/application/commands/profile"
 	"github.com/guesant/discreet-fs/src/internal/application/queries"
-	mountquery "github.com/guesant/discreet-fs/src/internal/application/queries/mount"
 	profilequery "github.com/guesant/discreet-fs/src/internal/application/queries/profile"
 	projectionquery "github.com/guesant/discreet-fs/src/internal/application/queries/projection"
 )
+
+// Version is set by the packaging build.
+var Version = "dev"
 
 const usageExitCode = 2
 
@@ -53,61 +51,31 @@ func Execute(
 	)
 	query := queries.HelloHandler{}
 	preview := projectionquery.Handler{Discovery: filesystem.Discovery{}}
-	validator := mountquery.Validation{Paths: filesystem.MountPaths{}, Projection: preview}
-	server := mountcommand.Handler{
-		Validation: validator,
-		Preview:    preview,
-		Session:    fusefs.Session{},
-		Launcher:   process.Launcher{},
-	}
-
-	if len(args) == 1 && args[0] == process.WorkerArgument {
-		return runWorker(
-			server,
-			input,
-			output,
-		)
-	}
-
-	control := mountinfo.Control{}
-	active := mountquery.Active{Table: mountinfo.Table{}, Control: control}
-	reload := mountcommand.Reload{Queries: active, Control: control}
-	stopper := mountcommand.Stop{Queries: active, Unmounter: mountinfo.Unmounter{}}
 	profiles := config.Profiles{}
-	command := cli.New(
-		cli.Services{
-			Hello:    query,
-			Preview:  preview,
-			Paths:    preview,
-			Validate: validator,
-			Start:    server,
-			Active:   active,
-			Stop:     stopper,
-			Reload:   reload,
-			Profiles: profilequery.Queries{
-				Store: profiles,
-			},
-			ProfileCommands: profilecommand.Commands{Store: profiles},
-		},
-		func(
-			input io.Reader,
-			output io.Writer,
-		) error {
-			return tui.Run(
-				tui.Services{
-					Preview:  preview,
-					Paths:    preview,
-					Validate: validator,
-					Reload:   reload,
-					Start:    server,
-					Active:   active,
-					Stop:     stopper,
-				},
-				input,
-				output,
-			)
-		},
-	)
+	services := cli.Services{
+		Hello:           query,
+		Preview:         preview,
+		Paths:           preview,
+		Profiles:        profilequery.Queries{Store: profiles},
+		ProfileCommands: profilecommand.Commands{Store: profiles},
+	}
+
+	if code, handled := platformServices(&services, preview, args, input, output); handled {
+		return code
+	}
+
+	command := cli.New(services, func(input io.Reader, output io.Writer) error {
+		return tui.Run(tui.Services{
+			Preview:     preview,
+			Paths:       preview,
+			Validate:    services.Validate,
+			Reload:      services.Reload,
+			Start:       services.Start,
+			Active:      services.Active,
+			Stop:        services.Stop,
+			PreviewOnly: previewOnly,
+		}, input, output)
+	}, Version, previewOnly)
 	command.SetArgs(args)
 	command.SetIn(input)
 	command.SetOut(output)

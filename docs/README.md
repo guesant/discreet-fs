@@ -1,12 +1,11 @@
 # DiscreetFS documentation
 
-Start here to use, evaluate, or develop DiscreetFS, a Linux filesystem that
-projects existing directories into prefix trees.
+DiscreetFS organizes existing directories into virtual prefix trees.
 
 ## Use DiscreetFS
 
-- [Install from source](getting-started/installation.md) and check Linux and FUSE requirements.
-- [Try your first projection](getting-started/quick-start.md) with temporary directories.
+- [Install DiscreetFS](getting-started/installation.md) and check feature availability for your platform.
+- [Try your first projection](getting-started/quick-start.md) with an existing directory or a sample workspace.
 - [Manage and troubleshoot mounts](guides/mounting.md), including refresh and recovery.
 - [Use the terminal interface](guides/terminal-interface.md) to preview, create, and manage mounts.
 - [Reuse profiles and automate mounts](guides/profiles-and-automation.md).
@@ -27,7 +26,7 @@ projects existing directories into prefix trees.
 
 - [Architecture](architecture/README.md) explains domain boundaries, application commands and queries, and adapter wiring.
 - [Projection algorithm](architecture/projection.md) covers Shortest Unique Prefix, normalization, and collisions.
-- [FUSE adapter](architecture/filesystem.md) covers inode identity, cache behavior, and refresh.
+- [Linux filesystem adapter](architecture/filesystem.md) covers inode identity, cache behavior, and refresh.
 - [Proposed Privacy Integration](architecture/privacy-integration.md) describes provider and operation design.
 - [Development workflow](development/README.md) covers Lima, builds, testing, and adding use cases.
 - [Quality checks and CI](development/checks.md) covers formatting, linting, licensing, and dependency updates.

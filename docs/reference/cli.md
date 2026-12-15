@@ -39,6 +39,9 @@ parsing names with control characters, which text output escapes.
 
 ## Mount and manage projections
 
+These commands are available on Linux. The macOS and Windows previews
+provide discovery, projection previews, path resolution, and profile commands.
+
 | Command | Behavior |
 | --- | --- |
 | `mount SOURCE TARGET` | Mount with projection options and optional `--read-only`. Writable by default. |
@@ -56,7 +59,7 @@ For either `mount` form, select exactly one of `--foreground` or
 objects, and `inspect --json` returns one object. Fields are `id`, `target`,
 `readOnly`, and `state` (`mounted` or `disconnected`), plus optional
 `config` and `projectionStale`. The configuration may include the execution
-`mode`. A native alternative for a confirmed mount point is
+`mode`. On Linux, a native alternative for a confirmed mount point is
 `fusermount3 -u TARGET`.
 
 See [Mount management](../guides/mounting.md) for source and target requirements

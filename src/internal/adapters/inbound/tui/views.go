@@ -37,7 +37,13 @@ type screenView struct {
 
 func (m *model) View() string {
 	view := m.screenView()
-	header := m.theme.heading.Render("DiscreetFS") + "  " + m.theme.dim.Render(view.title)
+	title := "DiscreetFS"
+
+	if m.services.PreviewOnly {
+		title = "DiscreetFS Preview"
+	}
+
+	header := m.theme.heading.Render(title) + "  " + m.theme.dim.Render(view.title)
 
 	if m.height < chromeRows+frameRows+1 {
 		return fit(
@@ -171,6 +177,10 @@ func (m *model) navigationRows(width int) []string {
 	)
 
 	for index, label := range navigation {
+		if m.services.PreviewOnly && index != previewMenuIndex {
+			continue
+		}
+
 		rows = append(
 			rows,
 			m.theme.item(

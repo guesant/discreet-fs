@@ -1,9 +1,9 @@
 # Mount lifecycle
 
-Every active projection needs a process to answer FUSE requests. Select a mode
-each time you mount, including when using a saved profile.
+An active mount needs a process to serve filesystem requests. On Linux, choose
+an execution mode each time you mount, including when using a saved profile.
 
-- **Foreground.** The invoking process serves FUSE until unmounted. Use this
+- **Foreground.** The invoking process serves the mount until unmounted. Use this
   mode with a terminal or service manager. Ctrl+C or SIGTERM requests a normal
   unmount.
 - **Background.** A separate session runs the same executable as an internal
@@ -26,7 +26,7 @@ sequenceDiagram
     end
 ```
 
-The Linux mount table is the registry. Mount metadata is queried from the
+The Linux adapter uses the system mount table as its registry. Mount metadata is queried from the
 active filesystem. An unexpected process exit can leave a disconnected mount
 entry that still needs unmounting. The [mount guide](../guides/mounting.md)
 covers inspection, refresh, and native unmounting.

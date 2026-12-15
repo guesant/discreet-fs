@@ -1,45 +1,55 @@
-# Install DiscreetFS on Linux
+# Install DiscreetFS
 
-Build the CLI and terminal interface from a checkout with the Go toolchain
-declared in [go.mod](../../go.mod). The repository documents source builds as
-its installation path. See the [development workflow](../development/README.md)
-for the pinned Mise and Lima environment.
+Download the artifact for your OS and architecture from a successful
+[Package installers run](https://github.com/guesant/discreet-fs/actions/workflows/package.yml).
+Each download contains the packages for one target and a `SHA256SUMS` file.
 
-## Requirements
+## Platform support
 
-- Linux with FUSE available to your user through `/dev/fuse`. A container or
-  restricted environment may prohibit mounting even when the device exists.
-- The FUSE 3 helper `fusermount3` on your PATH. On Ubuntu the package is
-  `fuse3`, also installed by the [Lima provisioning script](../../.config/lima/provision/dependencies.sh).
-- Go and access to the module dependencies for a source build. With cgo
-  enabled, Go also needs a C compiler such as GCC. The configured
-  development and CI guest is Ubuntu 24.04 on x86-64. Other Linux environments
-  depend on compatible Go and FUSE support.
+| Platform | Builds for x64 and ARM64 | Discovery, projection previews, and profiles | Mounting and mount management |
+| --- | --- | --- | --- |
+| Linux | DEB, RPM, TAR.GZ, ZIP | Available | Available |
+| macOS | APP in ZIP, DMG | Preview | Planned |
+| Windows | Setup EXE, portable EXE, ZIP | Preview | Planned |
 
-Run these steps from the checkout root.
+Before installing, compare the checksum with its entry in `SHA256SUMS`.
+Run the executable without arguments in an interactive terminal to open the TUI.
 
-1. Build the executable.
+### Linux
 
-   ```bash
-   mkdir -p .build
-   go build -o .build/discreetfs ./src/cmd/discreetfs
-   ```
+Verify the download with `sha256sum -c SHA256SUMS`. Install the DEB with
+`sudo apt install ./<package>.deb` or the RPM on Fedora with
+`sudo dnf install ./<package>.rpm`. For a portable install, extract the
+TAR.GZ or ZIP and run `./discreetfs --help` from the extracted directory.
 
-2. Install the executable for your user.
+Mounting uses the Linux FUSE adapter. Your user needs access to `/dev/fuse`
+and the `fusermount3` helper on PATH. Install the `fuse3` package when using
+a portable archive or source build. Containers and restricted environments
+may prohibit mounting even when the device exists.
 
-   ```bash
-   mkdir -p "$HOME/.local/bin"
-   install -m 0755 .build/discreetfs "$HOME/.local/bin/discreetfs"
-   ```
+### macOS
 
-3. Add the installation directory to this shell’s PATH and confirm that the CLI opens its help.
+Verify the download with `shasum -a 256 -c SHA256SUMS`. Extract the APP from
+its ZIP or open the DMG and drag the app to Applications. Double-click the app
+to open the TUI in Terminal. For CLI use, run the
+`Contents/MacOS/discreetfs` executable inside the bundle. The app is ad hoc
+signed without notarization, so Gatekeeper may block it.
 
-   ```bash
-   export PATH="$HOME/.local/bin:$PATH"
-   discreetfs --help
-   ```
+### Windows
 
-Add the PATH entry to your shell configuration if needed for later sessions.
-Run the [quick-start tutorial](quick-start.md) in the same environment where
-you intend to mount. See the [roadmap](../project/roadmap.md) for distribution
-and platform plans.
+Run `Get-FileHash -Algorithm SHA256 <file>` and compare the result with the
+entry in `SHA256SUMS`. Run the portable EXE from PowerShell or run the setup
+EXE and open **DiscreetFS Preview** from the Start menu. Setup installs for
+the current user and preserves profiles on uninstall. The ARM64 setup EXE
+uses Windows x86 emulation to install the native ARM64 program.
+
+## Build from source
+
+Use the Go toolchain declared in [go.mod](../../go.mod). From the repository
+root, run `go build ./src/cmd/discreetfs`. This builds `discreetfs.exe` on
+Windows and `discreetfs` on Linux and macOS. Run it from the current directory
+with `--help` to confirm it starts. Builds with cgo enabled may also require
+a C compiler.
+
+Use the [quick-start tutorial](quick-start.md) to try a projection or the
+[development workflow](../development/README.md) to run the project checks.

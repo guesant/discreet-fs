@@ -1,7 +1,7 @@
 # Proposed Privacy Integration
 
-Privacy Integration is a proposal for optional, Linux desktop-specific
-operations that reduce source or mount path exposure in selected components.
+Privacy Integration is a proposal for optional desktop integrations that
+reduce source or mount path exposure in selected components.
 The current CLI and TUI have no provider operations. The public
 [privacy limitations](../concepts/privacy.md) apply to current mounts.
 
@@ -13,6 +13,8 @@ apply exclusions, clean matching records, and restore reversible settings.
 Provider-specific adapters would implement only the operations their desktop
 component supports. Detection would check installed or reachable components
 because tools from several environments can coexist.
+
+The following candidates illustrate provider operations on Linux.
 
 | Proposed provider | Candidate capability |
 | --- | --- |

@@ -59,9 +59,12 @@ func New(
 		io.Reader,
 		io.Writer,
 	) error,
+	version string,
+	previewOnly bool,
 ) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "discreetfs",
+		Version:       version,
 		Short:         "DiscreetFS terminal interface",
 		Args:          noArgs,
 		SilenceUsage:  true,
@@ -103,6 +106,15 @@ func New(
 		newResolveCommand(services.Paths),
 		newFindCommand(services.Paths),
 		newDiscoverCommand(services.Paths),
+		newProfileCommand(services.ProfileCommands, services.Profiles),
+	)
+
+	if previewOnly {
+		addPreviewCommands(root)
+		return root
+	}
+
+	root.AddCommand(
 		newValidateCommand(services.Validate),
 		newMountCommand(
 			services.Start,
@@ -112,10 +124,24 @@ func New(
 		newInspectCommand(services.Active),
 		newUnmountCommand(services.Stop),
 		newReloadCommand(services.Reload),
-		newProfileCommand(
-			services.ProfileCommands,
-			services.Profiles,
-		),
 	)
 	return root
+}
+
+func addPreviewCommands(root *cobra.Command) {
+	const unavailable = "mounting and mount management are unavailable in this preview"
+	root.Short = "DiscreetFS terminal preview (mounting unavailable)"
+	root.Version += " (preview)"
+
+	commands := []string{"validate", "mount", "list", "inspect", "unmount", "reload"}
+
+	for _, name := range commands {
+		root.AddCommand(&cobra.Command{
+			Use:   name,
+			Short: "Unavailable in this preview",
+			RunE: func(*cobra.Command, []string) error {
+				return &CommandError{Message: unavailable}
+			},
+		})
+	}
 }

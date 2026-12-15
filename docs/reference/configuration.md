@@ -23,6 +23,6 @@ uses an absolute XDG base directory when set and appends `discreetfs`.
 | `XDG_RUNTIME_DIR` | Unavailable | Resolved location when absolute. |
 
 Path resolution creates no directories. The profile store uses the configuration
-location. Mount discovery uses the operating system mount table.
+location. The Linux backend uses the system mount table for mount discovery.
 
 See [Profiles and automation](../guides/profiles-and-automation.md) for examples.

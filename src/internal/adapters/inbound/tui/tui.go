@@ -41,13 +41,14 @@ const (
 )
 
 type Services struct {
-	Preview  inbound.ProjectionPreview
-	Paths    inbound.ProjectionPaths
-	Validate inbound.MountValidator
-	Reload   inbound.MountReloader
-	Start    inbound.MountStarter
-	Active   inbound.MountQueries
-	Stop     inbound.MountStopper
+	PreviewOnly bool
+	Preview     inbound.ProjectionPreview
+	Paths       inbound.ProjectionPaths
+	Validate    inbound.MountValidator
+	Reload      inbound.MountReloader
+	Start       inbound.MountStarter
+	Active      inbound.MountQueries
+	Stop        inbound.MountStopper
 }
 
 type screen int
@@ -111,6 +112,12 @@ func Run(
 	}
 	m.drafts[0], m.drafts[1] = newForm(false), newForm(true)
 	m.form = &m.drafts[0]
+
+	if services.PreviewOnly {
+		m.page = previewMenuIndex
+		m.form = &m.drafts[previewMenuIndex]
+	}
+
 	m.resizeInputs()
 	_, err := tea.NewProgram(
 		m,
@@ -311,7 +318,7 @@ func (m *model) sidebarKey(key string) tea.Cmd {
 		)
 	}
 
-	if page == m.page {
+	if m.services.PreviewOnly || page == m.page {
 		return nil
 	}
 

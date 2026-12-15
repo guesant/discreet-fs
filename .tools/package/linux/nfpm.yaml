@@ -1,0 +1,17 @@
+name: discreetfs
+arch: ${GOARCH}
+platform: linux
+version: ${PACKAGE_VERSION}
+maintainer: DiscreetFS maintainers
+description: DiscreetFS terminal interface and FUSE filesystem
+homepage: https://github.com/guesant/discreet-fs
+license: GPL-3.0-or-later
+depends:
+  - fuse3
+contents:
+  - src: .build/package/bin/discreetfs
+    dst: /usr/bin/discreetfs
+    file_info:
+      mode: 0755
+  - src: LICENSES/GPL-3.0-or-later.txt
+    dst: /usr/share/doc/discreetfs/copyright

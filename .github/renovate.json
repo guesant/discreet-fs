@@ -71,6 +71,18 @@
         "ubuntu"
       ],
       "allowedVersions": "/^[0-9][02468]\\.04$/"
+    },
+    {
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ubuntu"
+      ],
+      "allowedVersions": "/^[0-9][02468]\\.04$/"
     }
   ],
   "mise": {
@@ -102,6 +114,51 @@
       "packageNameTemplate": "ubuntu",
       "datasourceTemplate": "endoflife-date",
       "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.tools\\/package\\/linux\\/package\\.sh$/"
+      ],
+      "matchStrings": [
+        "go install github\\.com/goreleaser/nfpm/v2/cmd/nfpm@(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "packageNameTemplate": "github.com/goreleaser/nfpm/v2",
+      "datasourceTemplate": "go",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.tools\\/package\\/linux\\/package\\.sh$/"
+      ],
+      "matchStrings": [
+        "docker run [^\\r\\n]+ (?<packageName>ubuntu|fedora):(?<currentValue>\\d+(?:\\.\\d+)?) bash"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.tools\\/package\\/windows\\/package\\.ps1$/"
+      ],
+      "matchStrings": [
+        "choco install (?<packageName>nsis) --version=(?<currentValue>\\d+(?:\\.\\d+)+) --source=(?<registryUrl>https://[^\\s]+)"
+      ],
+      "datasourceTemplate": "nuget",
+      "versioningTemplate": "nuget"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github\\/workflows\\/package\\.yml$/"
+      ],
+      "matchStrings": [
+        "runner: (?<packageName>ubuntu|macos|windows)-(?<currentValue>\\d[\\w.-]*)\\}"
+      ],
+      "datasourceTemplate": "github-runners",
+      "versioningTemplate": "docker"
     }
   ],
   "customDatasources": {

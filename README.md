@@ -3,9 +3,7 @@
 **Browse your projects without exposing all of them.**
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-2563eb?style=flat-square)](LICENSE)
-![Platform: Linux](https://img.shields.io/badge/Platform-Linux-475569?style=flat-square&logo=linux)
 ![Language: Go](https://img.shields.io/badge/Language-Go-00ADD8?style=flat-square&logo=go)
-![Filesystem: FUSE](https://img.shields.io/badge/Filesystem-FUSE-475569?style=flat-square)
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=flat-square&logo=githubsponsors)](https://github.com/sponsors/guesant)
 ![Made in Brazil](https://img.shields.io/badge/Made_in-Brazil-009440?style=flat-square)
 
@@ -13,7 +11,7 @@
 [Source code](src/) · [Issues](https://github.com/guesant/discreet-fs/issues) ·
 [Roadmap](docs/project/roadmap.md)
 
-DiscreetFS is a libre and open-source virtual filesystem for Linux. It organizes
+DiscreetFS is a libre and open-source virtual filesystem. It organizes
 existing directories into prefix trees so you can open a project during a screen
 share without showing every client or workspace. Creating a projection leaves
 the source files in place. Use the mounted paths from your file manager,
@@ -26,7 +24,7 @@ terminal, or editor.
 - Compact and Expanded projections, available separately or together.
 - Read-only or writable access to the same underlying files.
 - Command-line and interactive terminal workflows.
-- Independent FUSE mounts without a central daemon.
+- Independent mounts without a central daemon.
 
 ## Example
 
@@ -48,39 +46,17 @@ uses the Shortest Unique Prefix, so with this same set of names Amber opens at
 
 ## Quick start
 
-[Build and install DiscreetFS](docs/getting-started/installation.md) on Linux
-with FUSE available. Run these steps in the same terminal.
+[Install DiscreetFS](docs/getting-started/installation.md), then preview a
+directory you want to organize.
 
-1. Create two sample project directories and an empty mount point.
+```text
+discreetfs tree "path/to/Projects" --strategy both
+```
 
-   ```bash
-   demo=$(mktemp -d)
-   mkdir -p "$demo/Projects/Amber" "$demo/Projects/Amble" "$demo/Workspace"
-   ```
-
-2. Mount a read-only Compact projection.
-
-   ```bash
-   discreetfs mount "$demo/Projects" "$demo/Workspace" \
-     --strategy compact --background --read-only
-   ```
-
-3. List the mount. The first level contains only `A`, the initial shared by
-   Amber and Amble.
-
-   ```bash
-   ls "$demo/Workspace"
-   ```
-
-4. Unmount the projection when you finish.
-
-   ```bash
-   discreetfs unmount "$demo/Workspace"
-   ```
-
-Run `discreetfs` by itself in an interactive terminal to open the TUI. The
-[quick-start tutorial](docs/getting-started/quick-start.md) also shows how to
-preview paths without mounting and how to remove the demo directories.
+Replace `path/to/Projects` with an existing directory on your system. Run
+`discreetfs` without arguments in an interactive terminal to open the TUI.
+The [quick-start tutorial](docs/getting-started/quick-start.md) walks through
+previewing, resolving paths, and mounting on a supported system.
 
 ## Documentation
 
@@ -98,7 +74,7 @@ preview paths without mounting and how to remove the demo directories.
   [Projection strategies](docs/concepts/projections.md) · [Mount lifecycle](docs/concepts/mount-lifecycle.md)
 - **I want technical information**
 
-  [CLI reference](docs/reference/cli.md) · [Configuration](docs/reference/configuration.md) · [Linux and FUSE requirements](docs/getting-started/installation.md#requirements)
+  [CLI reference](docs/reference/cli.md) · [Configuration](docs/reference/configuration.md) · [Platform support](docs/getting-started/installation.md#platform-support)
 - **I want to develop it**
 
   [Architecture](docs/architecture/README.md) · [Development](docs/development/README.md) · [Testing](docs/development/README.md#test-changes)
@@ -117,8 +93,12 @@ preview paths without mounting and how to remove the demo directories.
 
 ## Project status
 
-The Linux CLI and TUI are available. Desktop Privacy Integration, a graphical
-interface, and additional distribution methods are planned. DiscreetFS reduces
+The CLI and TUI are available on Linux, macOS, and Windows. Mounting is
+available on Linux today. macOS and Windows provide preview builds, with
+mount support planned. See the [roadmap](docs/project/roadmap.md) for project
+status.
+
+DiscreetFS reduces
 accidental visual disclosure. It provides no encryption or additional access
 control, and writes through a writable mount affect the originals.
 

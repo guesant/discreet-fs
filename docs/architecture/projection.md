@@ -36,7 +36,7 @@ synthetic branch. With source names `A` and `AA`, for example, both the
 terminal `A` and a synthetic `A` are needed immediately under `A/`.
 Construction fails in that case.
 
-Names must be valid UTF-8 Linux path components of at most 255 bytes. The
+Names must be valid UTF-8 virtual path components of at most 255 bytes. The
 builder checks virtual path length against a 4096-byte limit, including a
 combined projection root when present. Children are ordered by name. Readers
 of the live mount keep the last valid snapshot if construction fails during

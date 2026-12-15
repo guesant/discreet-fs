@@ -43,14 +43,15 @@ direct handler calls and explicit constructor wiring.
 | Adapter | Responsibility |
 | --- | --- |
 | [Filesystem](../../src/internal/adapters/outbound/filesystem/) | Discover real child directories and canonicalize and validate mount paths. |
-| [FUSE](filesystem.md) | Publish a projection and serve requests against the source. |
+| [Mount backend](filesystem.md) | Publish a projection and serve filesystem requests. The current Linux backend uses Go-FUSE. |
 | [Process](../../src/internal/adapters/outbound/process/) | Launch an independent worker and confirm readiness. |
 | [Mount information](../../src/internal/adapters/outbound/mountinfo/) | Read the Linux mount table, inspect mount metadata, request refresh, and invoke native unmounting. |
 | [Configuration](../reference/configuration.md) | Resolve XDG directories and persist local profiles. |
 
 Cobra and pflag define the command interface. The TUI uses Bubble Tea, Bubbles,
-and Lip Gloss. Go-FUSE provides filesystem integration, fsnotify observes
-source changes, and Linux interfaces provide mount discovery. The
+and Lip Gloss. On Linux, the mount backend uses Go-FUSE for filesystem
+integration, fsnotify for source changes, and system interfaces for mount
+discovery. The
 [dependency manifest](../../go.mod) is the source for the current stack.
 The [Privacy Integration design](privacy-integration.md) describes a proposed
 extension with its own application and provider boundaries.

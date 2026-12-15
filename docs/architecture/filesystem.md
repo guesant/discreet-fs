@@ -1,4 +1,4 @@
-# FUSE adapter behavior
+# Linux FUSE adapter behavior
 
 The [FUSE adapter](../../src/internal/adapters/outbound/fusefs/) binds a
 projection tree to Linux. Synthetic nodes implement prefix lookup and

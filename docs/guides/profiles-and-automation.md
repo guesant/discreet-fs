@@ -1,7 +1,9 @@
 # Reuse profiles and automate mounts
 
 Save a profile when you want to reuse the same source, target, projection, and
-access mode. Choose foreground or background at each mount request.
+access mode. Profiles are available in the macOS and Windows previews. The
+mount and systemd examples below apply to Linux. Choose foreground or
+background at each mount request.
 
 1. Save a read-only profile for both projection strategies.
 
