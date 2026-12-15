@@ -82,11 +82,18 @@ Prefer linking to CI results rather than pasting extensive automated output.
 
 <!-- Mark only checks that were actually executed and passed. -->
 
-- [ ] `moon run discreetfs:check`
-- [ ] `moon run discreetfs:verify`
-- [ ] `moon run discreetfs:build`
-- [ ] `moon run discreetfs:license-check` (when applicable)
+- [ ] Project checks
+- [ ] Dependency and license verification
+- [ ] Build
+- [ ] License check (when applicable)
 - [ ] Relevant tests
+
+```bash
+./dev-host.sh cmd:check
+./dev-host.sh cmd:verify
+./dev-host.sh build
+./dev-host.sh cmd:license-check
+```
 
 <!-- Explain any failed, skipped, or unavailable checks. -->
 

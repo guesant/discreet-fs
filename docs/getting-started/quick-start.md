@@ -3,7 +3,7 @@
 [Install DiscreetFS](installation.md) and choose an existing directory that
 contains subdirectories. Use its path as the source in these examples.
 
-```text
+```bash
 discreetfs tree "path/to/Projects" --strategy both
 discreetfs paths "path/to/Projects" Amber --strategy both
 ```

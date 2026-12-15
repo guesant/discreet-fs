@@ -193,20 +193,18 @@ The project uses:
 - [Moon](https://moonrepo.dev/) for task orchestration.
 - [Lima](https://lima-vm.io/) for the documented Linux development environment.
 
-Install the pinned development tools using:
+Start the development VM to install the pinned tools in the guest automatically.
 
 ```bash
-mise install
+./dev-host.sh start
 ```
-
-Run development tasks inside the Lima guest as described in the README.
 
 Before submitting a pull request, run the relevant project checks:
 
 ```bash
-ZIZMOR_GITHUB_TOKEN="$(gh auth token)" moon run discreetfs:check
-moon run discreetfs:verify
-moon run discreetfs:build
+./dev-host.sh cmd:check
+./dev-host.sh cmd:verify
+./dev-host.sh build
 ```
 
 The continuous integration workflow also runs the Go test suite.
@@ -214,7 +212,7 @@ The continuous integration workflow also runs the Go test suite.
 When changing license headers, copyright notices, or REUSE metadata, run:
 
 ```bash
-moon run discreetfs:license-check
+./dev-host.sh cmd:license-check
 ```
 
 Use the project's documented task runners rather than reproducing their implementation manually whenever practical.
@@ -1137,7 +1135,7 @@ When a file does not support suitable comments, use the project's established RE
 Run the license compliance check when modifying licensing information:
 
 ```bash
-moon run discreetfs:license-check
+./dev-host.sh cmd:license-check
 ```
 
 For further information, see:

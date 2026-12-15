@@ -1,40 +1,51 @@
 # Develop DiscreetFS
 
 The repository uses a Linux x86-64 Lima guest to keep local development and
-CI aligned. Install Lima 2.3 and QEMU on the Linux host. On NixOS, use
-`nix shell nixpkgs#qemu` before starting Lima if QEMU is outside your PATH.
+CI aligned. Install Lima 2.3 and QEMU on the Linux host. On NixOS, run the
+following before starting Lima if QEMU is outside your PATH.
 
-1. Start the configured guest from the checkout root on the host.
+```bash
+nix shell nixpkgs#qemu
+```
 
-   ```bash
-   limactl start --name=discreetfs-dev-mise --mount-only="$PWD:w" ./.config/lima/ubuntu.yaml
-   ```
+Run these commands from the checkout on the host.
 
-2. Open a shell in the guest. Run the remaining steps from the shared checkout inside it.
+```bash
+./dev-host.sh start
+./dev-host.sh build
+./dev-host.sh run --help
+./dev-host.sh test
+./dev-host.sh stop
+```
 
-   ```bash
-   limactl shell discreetfs-dev-mise
-   ```
+The script installs pinned tools automatically on start, restart, and before
+running commands or opening a shell in the guest. To run
+installation explicitly, use the following.
 
-3. Create the target of the Moon cache symlink and install the pinned development tools.
+```bash
+./dev-host.sh cmd:install
+```
 
-   ```bash
-   mkdir -p .cache/moon
-   mise install
-   ```
+`run` builds the executable before launching it and forwards arguments to DiscreetFS.
 
-4. Build the executable and check its command help.
+Open an interactive shell in the shared checkout.
 
-   ```bash
-   mise exec -- moon run discreetfs:build
-   .build/discreetfs --help
-   ```
+```bash
+./dev-host.sh shell
+```
 
-5. Run the Go test suite.
+Run a single Bash command from the same directory.
 
-   ```bash
-   mise exec -- go test ./... ./.tools/gostyle
-   ```
+```bash
+./dev-host.sh exec 'echo hello'
+```
+
+Restart the VM or follow its logs.
+
+```bash
+./dev-host.sh restart
+./dev-host.sh logs --follow
+```
 
 The [Lima template](../../.config/lima/ubuntu.yaml) provisions system
 dependencies, Mise, and Moon. The [Mise configuration](../../.config/mise/config.toml)
@@ -65,8 +76,13 @@ could disclose them.
 
 ## Test changes
 
-`go test ./... ./.tools/gostyle` runs the Go suite, including tests for the repository's
-`gostyle` formatter. Build and run the [quick-start walkthrough](../getting-started/quick-start.md)
+Run the Go suite, including tests for the repository's `gostyle` formatter.
+
+```bash
+./dev-host.sh test
+```
+
+Build and run the [quick-start walkthrough](../getting-started/quick-start.md)
 in the Lima guest to exercise actual FUSE mounting. Use isolated directories for
 filesystem tests and isolated configuration for profile tests. For changes
 involving both projections, exercise writes and reads through each path and
@@ -83,6 +99,6 @@ Keep the root README a landing page. Put details in a canonical topic under
 `docs/` and guide readers there from the index or a related page. Update the
 relevant topic alongside behavior changes. Verify commands and links, label
 proposals explicitly, and consolidate overlapping material before creating a
-new page. Use Mermaid for technical diagrams and plain text for directory
-trees. Follow the repository's [contribution requirements](../../CONTRIBUTING.md)
+new page. Put Bash and shell commands in fenced Bash code blocks on their own
+lines. Use Mermaid for technical diagrams and plain text for directory trees. Follow the repository's [contribution requirements](../../CONTRIBUTING.md)
 and [REUSE metadata](../../REUSE.toml).

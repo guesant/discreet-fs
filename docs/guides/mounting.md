@@ -46,12 +46,34 @@ ownership and readiness.
   A successful preview or validation does not establish that the environment
   allows FUSE mounting.
 - **Names changed or the projection is stale.** Mounts try to refresh after
-  source changes. Use `discreetfs reload ~/Workspace` to request an immediate
-  rebuild. If the new tree is invalid, the last valid snapshot remains
+  source changes. Request an immediate rebuild.
+
+  ```bash
+  discreetfs reload ~/Workspace
+  ```
+
+  If the new tree is invalid, the last valid snapshot remains
   published. An entry in that snapshot can still refer to a source that has
   since moved or disappeared.
 - **Unmount is busy.** Close open files and leave the mount directory in any
-  shells, then retry `discreetfs unmount ~/Workspace`.
-- **Worker disconnected.** Check `discreetfs list` for a disconnected entry.
-  Use `discreetfs unmount ~/Workspace` or the native
-  `fusermount3 -u ~/Workspace` for the confirmed mount point.
+  shells, then retry the unmount.
+
+  ```bash
+  discreetfs unmount ~/Workspace
+  ```
+
+- **Worker disconnected.** List mounts and look for a disconnected entry.
+
+  ```bash
+  discreetfs list
+  ```
+
+  Unmount the confirmed mount point with DiscreetFS or the native Linux helper.
+
+  ```bash
+  discreetfs unmount ~/Workspace
+  ```
+
+  ```bash
+  fusermount3 -u ~/Workspace
+  ```

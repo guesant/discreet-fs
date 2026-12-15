@@ -5,6 +5,7 @@
 **Browse your projects without exposing all of them.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/ci.yaml?branch=main&style=flat-square&label=CI&labelColor=262431&logo=githubactions&logoColor=white)](https://github.com/guesant/discreet-fs/actions/workflows/ci.yaml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/guesant/discreet-fs/badge)](https://scorecard.dev/viewer/?uri=github.com/guesant/discreet-fs)
 [![Renovate](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/renovate.yml?branch=main&style=flat-square&label=Renovate&labelColor=262431&logo=renovate&logoColor=white)](https://github.com/guesant/discreet-fs/actions/workflows/renovate.yml)
 [![GitHub stars](https://img.shields.io/github/stars/guesant/discreet-fs?style=flat-square&label=Stars&labelColor=262431&logo=github&logoColor=white)](https://github.com/guesant/discreet-fs/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/guesant/discreet-fs?style=flat-square&label=Forks&labelColor=262431&logo=git&logoColor=white)](https://github.com/guesant/discreet-fs/forks)
@@ -63,12 +64,17 @@ uses the Shortest Unique Prefix, so with this same set of names Amber opens at
 [Install DiscreetFS](docs/getting-started/installation.md), then preview a
 directory you want to organize.
 
-```text
+```bash
 discreetfs tree "path/to/Projects" --strategy both
 ```
 
-Replace `path/to/Projects` with an existing directory on your system. Run
-`discreetfs` without arguments in an interactive terminal to open the TUI.
+Replace `path/to/Projects` with an existing directory on your system.
+Open the TUI from an interactive terminal.
+
+```bash
+discreetfs
+```
+
 The [quick-start tutorial](docs/getting-started/quick-start.md) walks through
 previewing, resolving paths, and mounting on a supported system.
 

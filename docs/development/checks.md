@@ -1,7 +1,18 @@
 # Quality checks, CI, and dependencies
 
-Run checks in the [development environment](README.md). Invoke tasks as
-`mise exec -- moon run discreetfs:TASK`.
+After [starting the development VM](README.md), run the tasks below from the host by replacing `TASK` with a name from the table. The script prepares the guest
+before each task.
+
+```bash
+./dev-host.sh cmd:TASK
+```
+
+For the check and workflow lint tasks, set `ZIZMOR_GITHUB_TOKEN` or authenticate
+on the host.
+
+```bash
+gh auth login
+```
 
 | Task | Scope |
 | --- | --- |
@@ -41,7 +52,13 @@ two-space style and ShellCheck's optional checks.
 [GitHub Actions](../../.github/workflows/ci.yaml) runs five required matrix jobs
 inside Lima for build, quality checks, Go tests, verification, and vulnerability
 scanning. `ci-gate` reports their aggregate result. The separate
-`go mod tidy -diff` job is advisory and appears in the gate summary.
+module tidy job is advisory and appears in the gate summary. Run the same
+check locally.
+
+```bash
+./dev-host.sh cmd:mod-tidy
+```
+
 If enforcing required checks in a repository ruleset, use the `ci-gate` name.
 
 [Renovate](../../.github/renovate.json) tracks Go modules and toolchain pins,

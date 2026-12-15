@@ -32,7 +32,11 @@ background at each mount request.
    ```
 
 See [Configuration](../reference/configuration.md) for profile names and
-storage. Use `discreetfs profile delete presentation` to remove the profile.
+storage. Remove the profile with the following command.
+
+```bash
+discreetfs profile delete presentation
+```
 
 ## Supervise a mount with systemd
 

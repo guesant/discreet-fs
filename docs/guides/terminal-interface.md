@@ -1,6 +1,12 @@
 # Use the terminal interface
 
-Run `discreetfs` without arguments from an interactive terminal. Use Up and
+Run DiscreetFS without arguments from an interactive terminal.
+
+```bash
+discreetfs
+```
+
+Use Up and
 Down in the sidebar to switch pages. Right or Enter moves into the selected
 page. From the mount or preview form and the mount list, Left returns to
 the sidebar when you are outside a text field. The footer shows shortcuts for the current screen, and
