@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+area:go:
+  - changed-files:
+      - any-glob-to-any-file: '**/*.go'
+area:docs:
+  - changed-files:
+      - any-glob-to-any-file: '**/*.md'
+area:ci:
+  - changed-files:
+      - any-glob-to-any-file: '.github/**'
+area:config:
+  - changed-files:
+      - any-glob-to-any-file: '.config/**'
+type:documentation:
+  - changed-files:
+      - any-glob-to-any-file: '**/*.md'
+type:tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*_test.go'
+          - '**/testdata/**'
+type:build:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'go.mod'
+          - 'go.sum'
+          - 'mise.toml'
+          - '.config/mise/**'
+          - '.config/moon/**'
