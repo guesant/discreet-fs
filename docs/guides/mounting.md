@@ -1,0 +1,57 @@
+# Manage and troubleshoot mounts
+
+Start with an existing source directory and an accessible, empty mount point.
+Paths are made absolute and symlinks are resolved. The two canonical paths
+must differ and neither may contain the other. Use
+[`validate`](../reference/cli.md#mount-and-manage-projections) to check paths
+and projection configuration before attempting a FUSE mount.
+
+## Mount and inspect a workspace
+
+This example assumes `~/Projects` exists and `~/Workspace` is empty.
+
+1. Mount both projections read-only under the custom names `Short` and `Full`.
+
+   ```bash
+   discreetfs mount ~/Projects ~/Workspace --strategy both \
+     --compact-name Short --expanded-name Full --background --read-only
+   ```
+
+2. List active mounts and check that the target appears.
+
+   ```bash
+   discreetfs list
+   ```
+
+3. Inspect the target to see its access mode, state, and available configuration.
+
+   ```bash
+   discreetfs inspect ~/Workspace
+   ```
+
+4. Unmount the projection when you finish browsing.
+
+   ```bash
+   discreetfs unmount ~/Workspace
+   ```
+
+Choose `--foreground` instead to keep the mount attached to the invoking
+process. See the [mount lifecycle](../concepts/mount-lifecycle.md) for process
+ownership and readiness.
+
+## Refresh or recover a mount
+
+- **Startup fails.** Check that `/dev/fuse` and `fusermount3` are available,
+  then check the canonical source and target paths and preview the projection.
+  A successful preview or validation does not establish that the environment
+  allows FUSE mounting.
+- **Names changed or the projection is stale.** Mounts try to refresh after
+  source changes. Use `discreetfs reload ~/Workspace` to request an immediate
+  rebuild. If the new tree is invalid, the last valid snapshot remains
+  published. An entry in that snapshot can still refer to a source that has
+  since moved or disappeared.
+- **Unmount is busy.** Close open files and leave the mount directory in any
+  shells, then retry `discreetfs unmount ~/Workspace`.
+- **Worker disconnected.** Check `discreetfs list` for a disconnected entry.
+  Use `discreetfs unmount ~/Workspace` or the native
+  `fusermount3 -u ~/Workspace` for the confirmed mount point.

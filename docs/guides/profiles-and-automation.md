@@ -1,0 +1,54 @@
+# Reuse profiles and automate mounts
+
+Save a profile when you want to reuse the same source, target, projection, and
+access mode. Choose foreground or background at each mount request.
+
+1. Save a read-only profile for both projection strategies.
+
+   ```bash
+   discreetfs profile save presentation ~/Projects ~/Workspace \
+     --strategy both --read-only
+   ```
+
+2. List saved profiles and inspect the settings for `presentation`.
+
+   ```bash
+   discreetfs profile list
+   discreetfs profile show presentation
+   ```
+
+3. With the source and empty target in place, mount from the profile.
+
+   ```bash
+   discreetfs mount --profile presentation --background
+   ```
+
+4. Unmount the projection when you finish. The profile is available for your next mount.
+
+   ```bash
+   discreetfs unmount ~/Workspace
+   ```
+
+See [Configuration](../reference/configuration.md) for profile names and
+storage. Use `discreetfs profile delete presentation` to remove the profile.
+
+## Supervise a mount with systemd
+
+For a systemd user service, set `ExecStart` to your executable's absolute path
+and use the profile saved for that user. This sample service section uses a
+foreground mount so systemd supervises the process serving FUSE.
+
+```ini
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/discreetfs mount --profile presentation --foreground
+KillSignal=SIGTERM
+```
+
+The CLI prints `Mount ready` after FUSE starts serving. With `Type=simple`,
+systemd may report the service started before that point. Before stopping the
+service, close files and leave directories inside the mount.
+
+Scripts can call `tree`, `paths`, `validate`, `list`, and `inspect` for
+structured results. See the [CLI reference](../reference/cli.md) for JSON
+formats and exit behavior. Treat captured output as potentially sensitive.

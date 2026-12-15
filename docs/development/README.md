@@ -1,0 +1,84 @@
+# Develop DiscreetFS
+
+The repository uses a Linux x86-64 Lima guest to keep local development and
+CI aligned. Install Lima 2.3 and QEMU on the Linux host. On NixOS, use
+`nix shell nixpkgs#qemu` before starting Lima if QEMU is outside your PATH.
+
+1. Start the configured guest from the checkout root on the host.
+
+   ```bash
+   limactl start --name=discreetfs-dev-mise --mount-only="$PWD:w" ./.config/lima/ubuntu.yaml
+   ```
+
+2. Open a shell in the guest. Run the remaining steps from the shared checkout inside it.
+
+   ```bash
+   limactl shell discreetfs-dev-mise
+   ```
+
+3. Install the pinned development tools.
+
+   ```bash
+   mise install
+   ```
+
+4. Build the executable and check its command help.
+
+   ```bash
+   mise exec -- moon run discreetfs:build
+   .build/discreetfs --help
+   ```
+
+5. Run the Go test suite.
+
+   ```bash
+   mise exec -- go test ./...
+   ```
+
+The [Lima template](../../.config/lima/ubuntu.yaml) provisions system
+dependencies, Mise, and Moon. The [Mise configuration](../../.config/mise/config.toml)
+and [lockfile](../../.config/mise/mise.lock) pin the remaining tools. Moon reads
+the [workspace](../../.config/moon/workspace.hcl) and task files under
+`.config/moon/`. Build output is `.build/discreetfs`.
+
+## Find and change the implementation
+
+Start at [the executable](../../src/cmd/discreetfs/) and
+[bootstrap wiring](../../src/internal/bootstrap/) to trace CLI, TUI, and worker
+startup. [Architecture](../architecture/README.md) maps the domain, handlers,
+ports, and adapters. Quality and formatting tools live under
+[tools](../../tools/) and [.config](../../.config/).
+
+Use the projection preview query as a small example of a use case. Define
+the interface consumed by the CLI or TUI in the inbound ports, put the handler
+under queries for reads or commands for state changes, and wire it in
+bootstrap. Keep pure rules in the domain. For an external resource, define
+a capability in the outbound ports and implement it in the matching adapter.
+Register CLI commands in the root and keep arguments, flags, and output near
+the command. Keep TUI input handling and rendering with the relevant workflow.
+Return meaningful diagnostics without including raw paths or errors that
+could disclose them.
+
+## Test changes
+
+`go test ./...` runs the Go suite, including tests for the repository's
+`gostyle` formatter. Build and run the [quick-start walkthrough](../getting-started/quick-start.md)
+in the Lima guest to exercise actual FUSE mounting. Use isolated directories for
+filesystem tests and isolated configuration for profile tests. For changes
+involving both projections, exercise writes and reads through each path and
+check the original files. Include mount cleanup when testing failures.
+
+Broader automated tests for projection logic, mount lifecycle, concurrent
+access, cache behavior, provider operations, UI workflows, compatibility,
+and performance are tracked in the [roadmap](../project/roadmap.md). For
+pre-review checks, see [Quality checks and CI](checks.md).
+
+## Maintain the documentation
+
+Keep the root README a landing page. Put details in a canonical topic under
+`docs/` and guide readers there from the index or a related page. Update the
+relevant topic alongside behavior changes. Verify commands and links, label
+proposals explicitly, and consolidate overlapping material before creating a
+new page. Use Mermaid for technical diagrams and plain text for directory
+trees. Follow the repository's [contribution requirements](../../CONTRIBUTING.md)
+and [REUSE metadata](../../REUSE.toml).

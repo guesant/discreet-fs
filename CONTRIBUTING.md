@@ -185,7 +185,7 @@ Submitting a proposal does not guarantee its acceptance or implementation.
 
 ## Development environment
 
-Follow the [development environment instructions](../README.md#development-environment) in the project README.
+Follow the [development environment instructions](docs/development/README.md).
 
 The project uses:
 
@@ -1282,7 +1282,7 @@ Participants are expected to follow the project's [Code of Conduct](CODE_OF_COND
 
 For further information:
 
-- [Project README](../README.md)
+- [Project README](README.md)
 - [Support Policy](SUPPORT.md)
 - [Security Policy](SECURITY.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
