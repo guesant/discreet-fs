@@ -16,6 +16,7 @@ path = [
     ".tools/package/macos/Info.plist.in",
     ".tools/package/windows/windows.nsi",
     ".config/mise/config.toml",
+    ".config/quality/*.json",
     ".config/mise/mise.lock",
     ".config/moon/**/*.hcl",
     ".github/workflows/ci.yaml",
@@ -29,7 +30,12 @@ SPDX-FileCopyrightText = "2026 Gabriel R. Antunes"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
-path = ["CONTRIBUTING.md", "SUPPORT.md", "SECURITY.md"]
+path = [
+    "CONTRIBUTING.md",
+    "SUPPORT.md",
+    "SECURITY.md",
+    "docs/assets/fork-culture/**/*"
+]
 SPDX-FileCopyrightText = "2026 Gabriel R. Antunes"
 SPDX-License-Identifier = "Unlicense"
 
