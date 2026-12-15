@@ -29,6 +29,9 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+        env:
+          # Initialize the runner checkout with the same object format as the remote.
+          GIT_DEFAULT_HASH: sha256
       - name: Provision Lima CI
         shell: bash
         run: bash .config/lima/ci.sh
@@ -50,6 +53,9 @@ jobs:
         continue-on-error: true
         with:
           persist-credentials: false
+        env:
+          # Initialize the runner checkout with the same object format as the remote.
+          GIT_DEFAULT_HASH: sha256
       - name: Provision Lima CI
         shell: bash
         run: bash .config/lima/ci.sh
@@ -78,6 +84,9 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+        env:
+          # Initialize the runner checkout with the same object format as the remote.
+          GIT_DEFAULT_HASH: sha256
       - name: Report CI outcome
         env:
           REQUIRED_RESULT: ${{ needs.required.result }}

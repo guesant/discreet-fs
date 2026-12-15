@@ -574,7 +574,7 @@ When evaluating a dependency, consider:
 - Long-term maintenance costs.
 - Difficulty of replacing or removing the dependency.
 
-Prefer well-maintained free and open-source dependencies whose licenses are compatible with the project.
+Prefer well-maintained libre and open-source dependencies whose licenses are compatible with the project.
 
 Do not introduce proprietary runtime requirements or external service dependencies without prior discussion.
 

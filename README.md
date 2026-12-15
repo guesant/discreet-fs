@@ -13,7 +13,7 @@
 [Source code](src/) · [Issues](https://github.com/guesant/discreet-fs/issues) ·
 [Roadmap](docs/project/roadmap.md)
 
-DiscreetFS is a free and open-source virtual filesystem for Linux. It organizes
+DiscreetFS is a libre and open-source virtual filesystem for Linux. It organizes
 existing directories into prefix trees so you can open a project during a screen
 share without showing every client or workspace. Creating a projection leaves
 the source files in place. Use the mounted paths from your file manager,
