@@ -48,6 +48,7 @@ func newProfileCommand(
 		) error {
 			profileConfig := config
 			profileConfig.Source, profileConfig.Target = args[1], args[2]
+
 			if err := validateProjectionFlags(
 				cmd,
 				profileConfig.Projection,
@@ -171,13 +172,21 @@ func newProfileCommand(
 
 func namedProfileArgs(count int) cobra.PositionalArgs {
 	validateCount := exactArgs(count)
-	return func(cmd *cobra.Command, args []string) error {
-		if err := validateCount(cmd, args); err != nil {
+	return func(
+		cmd *cobra.Command,
+		args []string,
+	) error {
+		if err := validateCount(
+			cmd,
+			args,
+		); err != nil {
 			return err
 		}
+
 		if err := mount.ValidateProfileName(args[0]); err != nil {
 			return &UsageError{cause: err}
 		}
+
 		return nil
 	}
 }

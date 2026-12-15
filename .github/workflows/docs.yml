@@ -23,8 +23,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      # Read the repository to build its documentation.
-      contents: read
+      contents: read  # Read the repository to build its documentation.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,10 +52,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      # Publish the documentation artifact to GitHub Pages.
-      pages: write
-      # Authenticate the deployment with a GitHub OIDC token.
-      id-token: write
+      pages: write  # Publish the documentation artifact to GitHub Pages.
+      id-token: write  # Authenticate with a GitHub OIDC token.
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
