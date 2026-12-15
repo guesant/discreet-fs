@@ -22,8 +22,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 	"github.com/guesant/discreet-fs/src/internal/domain/projection"
@@ -96,7 +96,7 @@ func pathField(
 	input := textinput.New()
 	input.Placeholder = placeholder
 	input.Prompt = ""
-	input.Width = defaultInputWidth
+	input.SetWidth(defaultInputWidth)
 	return field{label: label, input: &input}
 }
 
@@ -152,7 +152,7 @@ func (f *form) moveFocus(direction int) {
 	f.row = controls[(index+direction+len(controls))%len(controls)]
 }
 
-func (m *model) edit(key tea.KeyMsg) tea.Cmd {
+func (m *model) edit(key tea.KeyPressMsg) tea.Cmd {
 	f := m.form
 	name := key.String()
 
@@ -184,7 +184,7 @@ func (m *model) edit(key tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
-func (m *model) editInput(key tea.KeyMsg) tea.Cmd {
+func (m *model) editInput(key tea.KeyPressMsg) tea.Cmd {
 	f := m.form
 	input := f.fields[f.row].input
 

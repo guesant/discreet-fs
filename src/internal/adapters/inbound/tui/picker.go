@@ -19,7 +19,7 @@ package tui
 import (
 	"path/filepath"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 type directoryPicker struct {

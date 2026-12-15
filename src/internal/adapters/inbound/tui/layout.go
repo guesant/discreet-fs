@@ -17,10 +17,9 @@
 package tui
 
 import (
-	"io"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -47,20 +46,40 @@ type terminalTheme struct {
 	failure  lipgloss.Style
 }
 
-func newTerminalTheme(output io.Writer) terminalTheme {
-	renderer := lipgloss.NewRenderer(output)
-	style := renderer.NewStyle()
+func newTerminalTheme(isDark bool) terminalTheme {
+	color := lipgloss.LightDark(isDark)
+	style := lipgloss.NewStyle()
 	return terminalTheme{
 		heading: style.Bold(true),
-		border:  style.Foreground(lipgloss.AdaptiveColor{Light: "24", Dark: "67"}),
+		border: style.Foreground(
+			color(
+				lipgloss.Color("24"),
+				lipgloss.Color("67"),
+			),
+		),
 		accent: style.Bold(true).
-			Foreground(lipgloss.AdaptiveColor{Light: "30", Dark: "80"}),
+			Foreground(
+				color(
+					lipgloss.Color("30"),
+					lipgloss.Color("80"),
+				),
+			),
 		selected: style.Bold(true).Reverse(true),
 		dim:      style.Faint(true),
 		warning: style.Bold(true).
-			Foreground(lipgloss.AdaptiveColor{Light: "130", Dark: "221"}),
+			Foreground(
+				color(
+					lipgloss.Color("130"),
+					lipgloss.Color("221"),
+				),
+			),
 		failure: style.Bold(true).
-			Foreground(lipgloss.AdaptiveColor{Light: "124", Dark: "203"}),
+			Foreground(
+				color(
+					lipgloss.Color("124"),
+					lipgloss.Color("203"),
+				),
+			),
 	}
 }
 
@@ -182,12 +201,14 @@ func (m *model) resizeInputs() {
 
 	for index, field := range m.form.fields {
 		if field.input != nil {
-			field.input.Width = width
+			inputWidth := width
 
 			if (index == sourceField || index == targetField) &&
 				inlineBrowse(m.contentWidth()-frameColumns) {
-				field.input.Width -= len(browseButton) + panelGap
+				inputWidth -= len(browseButton) + panelGap
 			}
+
+			field.input.SetWidth(inputWidth)
 		}
 	}
 }

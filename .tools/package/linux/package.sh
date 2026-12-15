@@ -20,7 +20,7 @@ set -euo pipefail
 : "${GOARCH:?}" "${PACKAGE_NAME:?}"
 
 root=.build/package
-GOBIN="${PWD}/${root}/tools" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
+GOBIN="${PWD}/${root}/tools" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
 nfpm="${root}/tools/nfpm"
 for format in deb rpm; do
   "${nfpm}" package --config .tools/package/linux/nfpm.yaml --packager "${format}" \
@@ -44,7 +44,7 @@ done
 
 deb="/workspace/${root}/dist/${PACKAGE_NAME}.deb"
 rpm="/workspace/${root}/dist/${PACKAGE_NAME}.rpm"
-docker run --rm -v "${PWD}:/workspace:ro" ubuntu:24.04 bash -euc '
+docker run --rm -v "${PWD}:/workspace:ro" ubuntu:26.04 bash -euc '
   apt-get update -qq
   apt-get install -y "$1"
   discreetfs --version
@@ -52,7 +52,7 @@ docker run --rm -v "${PWD}:/workspace:ro" ubuntu:24.04 bash -euc '
   apt-get remove -y discreetfs
   if command -v discreetfs; then exit 1; fi
 ' bash "${deb}"
-docker run --rm -v "${PWD}:/workspace:ro" fedora:44 bash -euc '
+docker run --rm -v "${PWD}:/workspace:ro" fedora:46 bash -euc '
   dnf install -y "$1"
   discreetfs --version
   rpm -Uvh --replacepkgs "$1"

@@ -18,13 +18,13 @@
 set -eu
 
 readonly MISE_REPOSITORY=jdx/mise
-readonly MISE_VERSION=v2026.12.7
-readonly MISE_SHA256=a2d323c21b4e5386fe556aef130f2268620ad0a2fc4c7aff664e4275868a749f
+readonly MISE_VERSION=v2026.12.9
+readonly MISE_SHA256=3112ee794a9dcd23749df068b95acae96f4fb8380a0469f47aa7b2adcf8fac25
 readonly MISE_URL="https://github.com/${MISE_REPOSITORY}/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64.tar.gz"
 
 readonly MOON_REPOSITORY=moonrepo/moon
-readonly MOON_VERSION=v2.6.9
-readonly MOON_SHA256=fbaf9450b5863ef1d2bee01c2a8bd9c462eb9c41beae45ef259048853d50e2af
+readonly MOON_VERSION=v2.6.10
+readonly MOON_SHA256=30f9d112cb25aff4bcaa0752a6a22a31e2c18995514ee80eeda77a9f5989b864
 readonly MOON_URL="https://github.com/${MOON_REPOSITORY}/releases/download/${MOON_VERSION}/moon_cli-x86_64-unknown-linux-gnu.tar.xz"
 
 readonly INSTALL_DIRECTORY=/usr/local/bin

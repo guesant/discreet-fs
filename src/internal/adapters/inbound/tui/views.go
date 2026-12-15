@@ -21,7 +21,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
@@ -35,7 +37,13 @@ type screenView struct {
 	rows  []string
 }
 
-func (m *model) View() string {
+func (m *model) View() tea.View {
+	view := tea.NewView(m.render())
+	view.AltScreen = true
+	return view
+}
+
+func (m *model) render() string {
 	view := m.screenView()
 	title := "DiscreetFS"
 

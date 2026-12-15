@@ -20,7 +20,7 @@ import (
 	"context"
 	"io"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/guesant/discreet-fs/src/internal/application/ports/inbound"
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
@@ -107,7 +107,7 @@ func Run(
 		ctx:      ctx,
 		width:    defaultTerminalWidth,
 		height:   defaultTerminalHeight,
-		theme:    newTerminalTheme(output),
+		theme:    newTerminalTheme(true),
 		sidebar:  true,
 	}
 	m.drafts[0], m.drafts[1] = newForm(false), newForm(true)
@@ -123,16 +123,17 @@ func Run(
 		m,
 		tea.WithInput(input),
 		tea.WithOutput(output),
-		tea.WithAltScreen(),
 	).
 		Run()
 	return err
 }
 
-func (*model) Init() tea.Cmd { return nil }
+func (*model) Init() tea.Cmd { return tea.RequestBackgroundColor }
 
 func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch message := message.(type) {
+	case tea.BackgroundColorMsg:
+		m.theme = newTerminalTheme(message.IsDark())
 	case tea.WindowSizeMsg:
 		m.width, m.height = message.Width, message.Height
 		m.scroll("resize")
@@ -141,7 +142,7 @@ func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.applyMountList(message)
 	case result:
 		m.applyResult(message)
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		key := message.String()
 
 		if key == "ctrl+c" || (m.sidebar && !m.busy && key == "q") {
@@ -186,7 +187,7 @@ func (m *model) applyResult(message result) {
 	}
 }
 
-func (m *model) key(key tea.KeyMsg) tea.Cmd {
+func (m *model) key(key tea.KeyPressMsg) tea.Cmd {
 	name := key.String()
 
 	if m.sidebar {
