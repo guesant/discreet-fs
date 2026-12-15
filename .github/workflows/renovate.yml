@@ -40,14 +40,14 @@ jobs:
             def checked:
               [(. // "") | split("\n")[] | capture("^\\s*- \\[[xX]\\] <!-- (?<id>[^>]+) -->") | .id];
             ((.issue.body | checked) - (.changes.body.from | checked)) | length > 0
-          ' "$GITHUB_EVENT_PATH")
-          printf 'selected=%s\n' "$selected" >> "$GITHUB_OUTPUT"
+          ' "${GITHUB_EVENT_PATH}")
+          printf 'selected=%s\n' "${selected}" >> "${GITHUB_OUTPUT}"
       - name: Decide whether to run Renovate
         id: decision
         shell: bash
         env:
           SHOULD_RUN: ${{ github.event_name != 'issues' || steps.dashboard.outputs.selected == 'true' }}
-        run: printf 'should_run=%s\n' "$SHOULD_RUN" >> "$GITHUB_OUTPUT"
+        run: printf 'should_run=%s\n' "${SHOULD_RUN}" >> "${GITHUB_OUTPUT}"
       - name: Run Renovate
         if: steps.decision.outputs.should_run == 'true'
         uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
