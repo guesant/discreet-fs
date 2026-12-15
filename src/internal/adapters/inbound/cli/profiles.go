@@ -41,28 +41,25 @@ func newProfileCommand(
 	save := &cobra.Command{
 		Use:   "save NAME SOURCE TARGET",
 		Short: "Save a mount configuration",
-		Args:  exactArgs(profileSaveArgs),
+		Args:  namedProfileArgs(profileSaveArgs),
 		RunE: func(
 			cmd *cobra.Command,
 			args []string,
 		) error {
-			if err := mount.ValidateProfileName(args[0]); err != nil {
-				return &UsageError{cause: err}
-			}
-
+			profileConfig := config
+			profileConfig.Source, profileConfig.Target = args[1], args[2]
 			if err := validateProjectionFlags(
 				cmd,
-				config.Projection,
+				profileConfig.Projection,
 			); err != nil {
 				return err
 			}
 
-			config.Source, config.Target = args[1], args[2]
 			return profileError(
 				"could not save mount profile",
 				commands.Save(
 					cmd.Context(),
-					mount.Profile{Name: args[0], Config: config},
+					mount.Profile{Name: args[0], Config: profileConfig},
 				),
 			)
 		},
@@ -121,15 +118,11 @@ func newProfileCommand(
 	show := &cobra.Command{
 		Use:   "show NAME",
 		Short: "Show a saved mount configuration as JSON",
-		Args:  exactArgs(1),
+		Args:  namedProfileArgs(1),
 		RunE: func(
 			cmd *cobra.Command,
 			args []string,
 		) error {
-			if err := mount.ValidateProfileName(args[0]); err != nil {
-				return &UsageError{cause: err}
-			}
-
 			profile, err := queries.Get(
 				cmd.Context(),
 				args[0],
@@ -153,15 +146,11 @@ func newProfileCommand(
 	remove := &cobra.Command{
 		Use:   "delete NAME",
 		Short: "Delete a saved mount configuration",
-		Args:  exactArgs(1),
+		Args:  namedProfileArgs(1),
 		RunE: func(
 			cmd *cobra.Command,
 			args []string,
 		) error {
-			if err := mount.ValidateProfileName(args[0]); err != nil {
-				return &UsageError{cause: err}
-			}
-
 			return profileError(
 				"could not delete mount profile",
 				commands.Delete(
@@ -178,6 +167,19 @@ func newProfileCommand(
 		remove,
 	)
 	return group
+}
+
+func namedProfileArgs(count int) cobra.PositionalArgs {
+	validateCount := exactArgs(count)
+	return func(cmd *cobra.Command, args []string) error {
+		if err := validateCount(cmd, args); err != nil {
+			return err
+		}
+		if err := mount.ValidateProfileName(args[0]); err != nil {
+			return &UsageError{cause: err}
+		}
+		return nil
+	}
 }
 
 func profileError(

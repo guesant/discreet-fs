@@ -63,7 +63,6 @@ case "${1:?Expected quality or security}" in
     mkdir -p .build/ci-reports
     jscpd --format go --ignore '**/*_test.go' --baseline .config/quality/jscpd-baseline.json \
       --fail-on-new-clones=0 --reporters console,sarif --output .build/ci-reports src .tools/gostyle
-    renovate-config-validator --no-global .github/renovate.json
     ;;
   security)
     mkdir -p .build/ci-reports

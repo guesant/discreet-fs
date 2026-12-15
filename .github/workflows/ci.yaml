@@ -35,6 +35,14 @@ jobs:
       - name: Provision Lima CI
         shell: bash
         run: bash .config/lima/ci.sh
+      - name: Validate Renovate configuration
+        if: matrix.check == 'check'
+        run: |
+          docker run --rm --network=none \
+            --mount "type=bind,src=${GITHUB_WORKSPACE}/.github/renovate.json,dst=/tmp/renovate.json,readonly" \
+            --entrypoint renovate-config-validator \
+            ghcr.io/renovatebot/renovate:45.38.0@sha256:a1ea1f30a26c3d3ae6fdfcaa1698d715a7c6edb11a20da25f72b29ad39475979 \
+            --no-global /tmp/renovate.json
       - name: Run check in Lima
         env:
           CI_CHECK: ${{ matrix.check }}
