@@ -5,7 +5,7 @@
     "helpers:pinGitHubActionDigests"
   ],
   "automerge": false,
-  "platformAutomerge": false,
+  "platformAutomerge": true,
   "separateMinorPatch": true,
   "packageRules": [
     {
