@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 choco install nsis --version=3.11.0 --source=https://community.chocolatey.org/api/v2/ --allow-downgrade --yes --no-progress
 if ($LASTEXITCODE -ne 0) { throw 'Could not provision NSIS' }
 
-$root = '.build/package'
+$root = (Resolve-Path '.build/package').Path
 $name = $env:PACKAGE_NAME
 $portable = "$root/dist/$name-portable.exe"
 $installer = "$root/dist/$name-setup.exe"
