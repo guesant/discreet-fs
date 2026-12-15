@@ -61,6 +61,13 @@ check locally.
 
 If enforcing required checks in a repository ruleset, use the `ci-gate` name.
 
+GitHub Code Scanning receives the full SARIF reports on pushes to `main`, including
+reports with zero findings. Keep the tool names and analysis categories stable
+across runs so GitHub can mark findings missing from the latest analysis as
+fixed. A missing or invalid report fails the upload job. When changing report
+producers, update the expected report list in the workflow and verify that the
+new analysis still matches the existing category.
+
 [Renovate](https://github.com/guesant/discreet-fs/blob/main/.github/renovate.json) tracks Go modules and toolchain pins,
 Mise tools and lockfile, GitHub Actions and runner labels, and the Lima Ubuntu
 release. The configuration allows pull request automerge for patch updates to

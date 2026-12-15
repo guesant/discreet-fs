@@ -9,6 +9,7 @@ on:
   merge_group:
     types:
       - checks_requested
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
@@ -105,6 +106,7 @@ jobs:
     needs: required
     if: >-
       ${{ !cancelled() && (github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) }}
     permissions:
       contents: read
@@ -122,8 +124,25 @@ jobs:
           pattern: ci-reports-*
           merge-multiple: true
           path: .build/upload
+      - name: Require complete SARIF reports
+        run: |
+          for report in gitleaks govulncheck jscpd-report osv semgrep trivy zizmor; do
+            path=".build/upload/${report}.sarif"
+            if ! jq --exit-status --slurp '
+              length == 1 and (.[0] |
+                .version == "2.1.0" and
+                (.runs | type == "array" and length > 0 and all(
+                  (.tool.driver.name | type == "string" and length > 0) and
+                  (.results | type == "array")
+                ))
+              )
+            ' "$path" > /dev/null; then
+              printf 'Missing or invalid SARIF report: %s\n' "$path" >&2
+              exit 1
+            fi
+          done
+      # Preserve the existing analysis category and upload empty results, too.
       - uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
-        if: hashFiles('.build/upload/**/*.sarif') != ''
         with:
           sarif_file: .build/upload
 
