@@ -20,7 +20,7 @@ set -euo pipefail
 : "${GOARCH:?}" "${PACKAGE_NAME:?}"
 
 root=.build/package
-GOBIN="${PWD}/${root}/tools" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
+GOBIN="${PWD}/${root}/tools" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
 nfpm="${root}/tools/nfpm"
 for format in deb rpm; do
   "${nfpm}" package --config .tools/package/linux/nfpm.yaml --packager "${format}" \
