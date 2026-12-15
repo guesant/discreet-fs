@@ -26,8 +26,8 @@ jobs:
           - {os: linux, arch: arm64, runner: ubuntu-24.04-arm}
           - {os: windows, arch: amd64, runner: windows-2025}
           - {os: windows, arch: arm64, runner: windows-11-arm}
-          - {os: darwin, arch: amd64, runner: macos-15-intel}
-          - {os: darwin, arch: arm64, runner: macos-15}
+          - {os: darwin, arch: amd64, runner: macos-26-intel}
+          - {os: darwin, arch: arm64, runner: macos-26}
     env:
       GOOS: ${{ matrix.target.os }}
       GOARCH: ${{ matrix.target.arch }}
