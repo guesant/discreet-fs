@@ -18,8 +18,8 @@
 set -eu
 
 readonly MISE_REPOSITORY=jdx/mise
-readonly MISE_VERSION=v2026.12.7
-readonly MISE_SHA256=a2d323c21b4e5386fe556aef130f2268620ad0a2fc4c7aff664e4275868a749f
+readonly MISE_VERSION=v2026.12.9
+readonly MISE_SHA256=3112ee794a9dcd23749df068b95acae96f4fb8380a0469f47aa7b2adcf8fac25
 readonly MISE_URL="https://github.com/${MISE_REPOSITORY}/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64.tar.gz"
 
 readonly MOON_REPOSITORY=moonrepo/moon
