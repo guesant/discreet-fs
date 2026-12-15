@@ -42,7 +42,11 @@ prepare_guest() {
   local limactl=$1 workspace=$2 lima_directory=$3 archive=$4
 
   sudo apt-get update
-  sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf
+  sudo apt-get install -y --no-install-recommends acl qemu-system-x86 qemu-utils ovmf
+  # Lima selects KVM when the device exists, even if the runner cannot open it.
+  if [[ -c /dev/kvm && ( ! -r /dev/kvm || ! -w /dev/kvm ) ]]; then
+    sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+  fi
   install_lima "${lima_directory}" "${archive}"
 
   local start_status log
