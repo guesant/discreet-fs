@@ -107,7 +107,7 @@ func (m *model) pickKey(key string) tea.Cmd {
 		)
 	case keyLeft:
 		return m.browse(filepath.Dir(picker.directory))
-	case " ":
+	case keySpace:
 		input := m.form.fields[m.form.row].input
 		input.SetValue(picker.directory)
 		input.CursorEnd()

@@ -33,6 +33,7 @@ const (
 	keyDown         = "down"
 	keyEnter        = "enter"
 	keyTab          = "tab"
+	keySpace        = "space"
 	keyBackTab      = "shift+tab"
 	keyBrowse       = "ctrl+d"
 	keyEscape       = "esc"
@@ -142,6 +143,10 @@ func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.applyMountList(message)
 	case result:
 		m.applyResult(message)
+	case tea.PasteMsg:
+		if !m.busy && !m.sidebar && m.screen == editor && m.form.editing {
+			return m, m.updateInput(message)
+		}
 	case tea.KeyPressMsg:
 		key := message.String()
 

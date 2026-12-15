@@ -171,7 +171,7 @@ func (m *model) edit(key tea.KeyPressMsg) tea.Cmd {
 		}
 	case keyEnter:
 		return m.activateControl()
-	case " ":
+	case keySpace:
 		if f.row < len(f.fields) {
 			field := &f.fields[f.row]
 
@@ -207,7 +207,12 @@ func (m *model) editInput(key tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 
-	updated, cmd := input.Update(key)
+	return m.updateInput(key)
+}
+
+func (m *model) updateInput(message tea.Msg) tea.Cmd {
+	input := m.form.fields[m.form.row].input
+	updated, cmd := input.Update(message)
 	*input = updated
 	return cmd
 }
