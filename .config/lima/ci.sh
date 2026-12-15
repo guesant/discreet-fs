@@ -45,11 +45,22 @@ prepare_guest() {
   sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf
   install_lima "${lima_directory}" "${archive}"
 
+  local start_status log
   "${limactl}" start \
     --tty=false \
     --name="${INSTANCE_NAME}" \
     --mount-only="${workspace}:w" \
-    "${LIMA_TEMPLATE}"
+    "${LIMA_TEMPLATE}" || {
+    start_status=$?
+    for log in "${LIMA_HOME:-${HOME}/.lima}/${INSTANCE_NAME}"/ha.stderr.log \
+      "${LIMA_HOME:-${HOME}/.lima}/${INSTANCE_NAME}"/serial*.log; do
+      if [[ -f ${log} ]]; then
+        printf '\n%s\n' "${log}" >&2
+        tail -n 80 -- "${log}" >&2
+      fi
+    done
+    return "${start_status}"
+  }
 
   "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- mise trust
   "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- mise install
