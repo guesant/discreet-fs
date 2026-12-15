@@ -23,4 +23,4 @@ history cleanup are separate capabilities in the [Privacy Integration proposal](
 An index exclusion would affect the selected index. Other applications and
 history mechanisms could still record or display the path.
 
-For a suspected vulnerability, use the [Security policy](../../SECURITY.md).
+For a suspected vulnerability, use the [Security policy](https://github.com/guesant/discreet-fs/blob/main/SECURITY.md).

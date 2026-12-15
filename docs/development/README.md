@@ -47,22 +47,22 @@ Restart the VM or follow its logs.
 ./dev-host.sh logs --follow
 ```
 
-The [Lima template](../../.config/lima/ubuntu.yaml) provisions system
-dependencies, Mise, and Moon. The [Mise configuration](../../.config/mise/config.toml)
-and [lockfile](../../.config/mise/mise.lock) pin the remaining tools. Moon reads
-the [workspace](../../.config/moon/workspace.hcl) and task files under
+The [Lima template](https://github.com/guesant/discreet-fs/blob/main/.config/lima/ubuntu.yaml) provisions system
+dependencies, Mise, and Moon. The [Mise configuration](https://github.com/guesant/discreet-fs/blob/main/.config/mise/config.toml)
+and [lockfile](https://github.com/guesant/discreet-fs/blob/main/.config/mise/mise.lock) pin the remaining tools. Moon reads
+the [workspace](https://github.com/guesant/discreet-fs/blob/main/.config/moon/workspace.hcl) and task files under
 `.config/moon/`. Build output is `.build/discreetfs`.
 
-The root [go.work](../../go.work) includes the repository module. Go commands
+The root [go.work](https://github.com/guesant/discreet-fs/blob/main/go.work) includes the repository module. Go commands
 run from the checkout automatically use this workspace.
 
 ## Find and change the implementation
 
-Start at [the executable](../../src/cmd/discreetfs/) and
-[bootstrap wiring](../../src/internal/bootstrap/) to trace CLI, TUI, and worker
+Start at [the executable](https://github.com/guesant/discreet-fs/tree/main/src/cmd/discreetfs) and
+[bootstrap wiring](https://github.com/guesant/discreet-fs/tree/main/src/internal/bootstrap) to trace CLI, TUI, and worker
 startup. [Architecture](../architecture/README.md) maps the domain, handlers,
 ports, and adapters. Quality and formatting tools live under
-[.tools](../../.tools/) and [.config](../../.config/).
+[.tools](https://github.com/guesant/discreet-fs/tree/main/.tools) and [.config](https://github.com/guesant/discreet-fs/tree/main/.config).
 
 Use the projection preview query as a small example of a use case. Define
 the interface consumed by the CLI or TUI in the inbound ports, put the handler
@@ -100,5 +100,5 @@ Keep the root README a landing page. Put details in a canonical topic under
 relevant topic alongside behavior changes. Verify commands and links, label
 proposals explicitly, and consolidate overlapping material before creating a
 new page. Put Bash and shell commands in fenced Bash code blocks on their own
-lines. Use Mermaid for technical diagrams and plain text for directory trees. Follow the repository's [contribution requirements](../../CONTRIBUTING.md)
-and [REUSE metadata](../../REUSE.toml).
+lines. Use Mermaid for technical diagrams and plain text for directory trees. Follow the repository's [contribution requirements](https://github.com/guesant/discreet-fs/blob/main/CONTRIBUTING.md)
+and [REUSE metadata](https://github.com/guesant/discreet-fs/blob/main/REUSE.toml).

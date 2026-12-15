@@ -33,5 +33,5 @@ DiscreetFS organizes existing directories into virtual prefix trees.
 
 ## Contribute or get help
 
-Use [Contributing](../CONTRIBUTING.md) for project requirements, [Support](../SUPPORT.md)
-for help, and the [Security policy](../SECURITY.md) for vulnerability reporting.
+Use [Contributing](https://github.com/guesant/discreet-fs/blob/main/CONTRIBUTING.md) for project requirements, [Support](https://github.com/guesant/discreet-fs/blob/main/SUPPORT.md)
+for help, and the [Security policy](https://github.com/guesant/discreet-fs/blob/main/SECURITY.md) for vulnerability reporting.

@@ -28,10 +28,10 @@ gh auth login
 
 ## Formatting and static analysis
 
-[GolangCI-Lint](../../.config/golangci/) runs gofumpt, goimports, and golines
+[GolangCI-Lint](https://github.com/guesant/discreet-fs/tree/main/.config/golangci) runs gofumpt, goimports, and golines
 in that order. Imports are grouped into standard, external, and project
 packages. Golines targets 100 columns with eight-column tabs, and `lll`
-reports residual long lines. The repository's [gostyle formatter](../../.tools/gostyle/)
+reports residual long lines. The repository's [gostyle formatter](https://github.com/guesant/discreet-fs/tree/main/.tools/gostyle)
 expands lists of two or more arguments or parameters and separates control
 statements from neighboring statements. Use trailing commas for multiline
 lists, including multiline generic instantiations. Changes around explicit
@@ -49,7 +49,7 @@ two-space style and ShellCheck's optional checks.
 
 ## CI and dependency updates
 
-[GitHub Actions](../../.github/workflows/ci.yaml) runs five required matrix jobs
+[GitHub Actions](https://github.com/guesant/discreet-fs/blob/main/.github/workflows/ci.yaml) runs five required matrix jobs
 inside Lima for build, quality checks, Go tests, verification, and vulnerability
 scanning. `ci-gate` reports their aggregate result. The separate
 module tidy job is advisory and appears in the gate summary. Run the same
@@ -61,7 +61,7 @@ check locally.
 
 If enforcing required checks in a repository ruleset, use the `ci-gate` name.
 
-[Renovate](../../.github/renovate.json) tracks Go modules and toolchain pins,
+[Renovate](https://github.com/guesant/discreet-fs/blob/main/.github/renovate.json) tracks Go modules and toolchain pins,
 Mise tools and lockfile, GitHub Actions and runner labels, and the Lima Ubuntu
 release. The configuration allows pull request automerge for patch updates to
 Go dependencies, subject to GitHub checks and repository policy. The remaining
@@ -73,7 +73,7 @@ matching Ubuntu template.
 
 ### Run Renovate
 
-The [Renovate workflow](../../.github/workflows/renovate.yml) runs daily at
+The [Renovate workflow](https://github.com/guesant/discreet-fs/blob/main/.github/workflows/renovate.yml) runs daily at
 09:23 UTC and can be started manually from GitHub Actions.
 
 1. Under **Settings → Environments**, configure the `renovate` environment.

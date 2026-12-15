@@ -1,4 +1,4 @@
-name: Package installers
+name: CI - Package Installers
 
 on:
   workflow_dispatch:

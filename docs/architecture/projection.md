@@ -1,12 +1,12 @@
 # Projection algorithm and naming
 
-The [projection domain](../../src/internal/domain/projection/) builds a
+The [projection domain](https://github.com/guesant/discreet-fs/tree/main/src/internal/domain/projection) builds a
 virtual tree from names supplied by directory discovery. The same domain
 logic serves CLI and TUI previews and the mounted filesystem.
 
 For each valid source name, normalize to NFC, uppercase using Go's Unicode
 mapping, then normalize again to NFC. Insert the normalized name into the
-[trie](../../src/internal/domain/trie/), incrementing a count for each prefix.
+[trie](https://github.com/guesant/discreet-fs/tree/main/src/internal/domain/trie), incrementing a count for each prefix.
 Compact walks that trie until it finds a count of one. If it reaches the end
 without finding one, it uses the whole normalized name. Expanded starts with
 the whole normalized name regardless of counts.

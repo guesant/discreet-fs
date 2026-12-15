@@ -12,7 +12,7 @@ via a temporary file and rename. The adapter creates new profile directories
 with mode `0700` and new profile files with mode `0600`. Profiles contain
 real paths, so review them before sharing output or backups.
 
-The [XDG path resolver](../../src/internal/adapters/outbound/config/xdg.go)
+The [XDG path resolver](https://github.com/guesant/discreet-fs/blob/main/src/internal/adapters/outbound/config/xdg.go)
 uses an absolute XDG base directory when set and appends `discreetfs`.
 
 | Variable | Fallback base if unset or relative | Use |

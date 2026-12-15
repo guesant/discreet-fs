@@ -81,7 +81,7 @@ uses Windows x86 emulation to install the native ARM64 program.
 
 ## Build from source
 
-Use the Go toolchain declared in [go.mod](../../go.mod). From the repository
+Use the Go toolchain declared in [go.mod](https://github.com/guesant/discreet-fs/blob/main/go.mod). From the repository
 root, build the executable.
 
 ```bash

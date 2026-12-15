@@ -1,4 +1,4 @@
-name: Renovate
+name: CI - Renovate
 
 on:
   schedule:

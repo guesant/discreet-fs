@@ -1,6 +1,6 @@
 # Linux FUSE adapter behavior
 
-The [FUSE adapter](../../src/internal/adapters/outbound/fusefs/) binds a
+The [FUSE adapter](https://github.com/guesant/discreet-fs/tree/main/src/internal/adapters/outbound/fusefs) binds a
 projection tree to Linux. Synthetic nodes implement prefix lookup and
 directory listing. Terminal nodes use Go-FUSE loopback operations against the
 original directories, where source permissions and native symlink behavior

@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[project]
+site_name = "DiscreetFS"
+site_url = "https://guesant.github.io/discreet-fs/"
+repo_url = "https://github.com/guesant/discreet-fs"
