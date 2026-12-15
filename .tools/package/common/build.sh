@@ -42,7 +42,7 @@ fi
 
 name="discreetfs${edition}-${build_version//+/-}-${GOOS}-${GOARCH}"
 mkdir -p .build/package/{bin,dist}
-go build -trimpath -ldflags "-X github.com/guesant/discreet-fs/src/internal/bootstrap.Version=${build_version}" \
+go build -trimpath -ldflags "-s -w -X github.com/guesant/discreet-fs/src/internal/bootstrap.Version=${build_version}" \
   -o ".build/package/bin/discreetfs${extension}" ./src/cmd/discreetfs
 printf 'PACKAGE_VERSION=%s\nPACKAGE_NAME=%s\n' "${version}" "${name}" >>"${GITHUB_ENV}"
 printf 'name=%s\n' "${name}" >>"${GITHUB_OUTPUT}"

@@ -1,6 +1,14 @@
+<div align="center">
+
 # DiscreetFS
 
 **Browse your projects without exposing all of them.**
+
+[![CI](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/ci.yaml?branch=main&style=flat-square&label=CI)](https://github.com/guesant/discreet-fs/actions/workflows/ci.yaml)
+[![Renovate](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/renovate.yml?branch=main&style=flat-square&label=Renovate)](https://github.com/guesant/discreet-fs/actions/workflows/renovate.yml)
+[![GitHub stars](https://img.shields.io/github/stars/guesant/discreet-fs?style=flat-square)](https://github.com/guesant/discreet-fs/stargazers)
+[![Open issues](https://img.shields.io/github/issues/guesant/discreet-fs?style=flat-square)](https://github.com/guesant/discreet-fs/issues)
+[![Last commit](https://img.shields.io/github/last-commit/guesant/discreet-fs/main?style=flat-square)](https://github.com/guesant/discreet-fs/commits/main/)
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-2563eb?style=flat-square)](LICENSE)
 ![Language: Go](https://img.shields.io/badge/Language-Go-00ADD8?style=flat-square&logo=go)
@@ -17,7 +25,9 @@ share without showing every client or workspace. Creating a projection leaves
 the source files in place. Use the mounted paths from your file manager,
 terminal, or editor.
 
-<img src="docs/assets/branding/discreetfs.png" alt="DiscreetFS mascot, a sloth wearing a fedora and trench coat" width="240">
+<img src="docs/assets/branding/discreetfs.png" alt="DiscreetFS mascot, a sloth wearing a fedora and trench coat" width="240" />
+
+</div>
 
 ## Features
 
