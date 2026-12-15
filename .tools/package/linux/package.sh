@@ -52,7 +52,7 @@ docker run --rm -v "${PWD}:/workspace:ro" ubuntu:24.04 bash -euc '
   apt-get remove -y discreetfs
   if command -v discreetfs; then exit 1; fi
 ' bash "${deb}"
-docker run --rm -v "${PWD}:/workspace:ro" fedora:44 bash -euc '
+docker run --rm -v "${PWD}:/workspace:ro" fedora:46 bash -euc '
   dnf install -y "$1"
   discreetfs --version
   rpm -Uvh --replacepkgs "$1"
