@@ -19,7 +19,7 @@ permissions:
 jobs:
   required:
     name: ${{ matrix.check }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -43,7 +43,7 @@ jobs:
 
   module-tidy:
     name: Go module tidy (advisory)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     outputs:
       outcome: ${{ steps.advisory.outputs.outcome }}
@@ -76,7 +76,7 @@ jobs:
 
   ci-gate:
     name: ci-gate
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     needs: [required, module-tidy]
     if: ${{ always() }}

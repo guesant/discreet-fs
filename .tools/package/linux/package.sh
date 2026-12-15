@@ -44,7 +44,7 @@ done
 
 deb="/workspace/${root}/dist/${PACKAGE_NAME}.deb"
 rpm="/workspace/${root}/dist/${PACKAGE_NAME}.rpm"
-docker run --rm -v "${PWD}:/workspace:ro" ubuntu:24.04 bash -euc '
+docker run --rm -v "${PWD}:/workspace:ro" ubuntu:26.04 bash -euc '
   apt-get update -qq
   apt-get install -y "$1"
   discreetfs --version
