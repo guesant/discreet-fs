@@ -5,22 +5,24 @@ $ErrorActionPreference = 'Stop'
 choco install nsis --version=3.11.0 --source=https://community.chocolatey.org/api/v2/ --allow-downgrade --yes --no-progress
 if ($LASTEXITCODE -ne 0) { throw 'Could not provision NSIS' }
 
-$root = '.build/package'
+$root = (Resolve-Path '.build/package').Path
 $name = $env:PACKAGE_NAME
 $portable = "$root/dist/$name-portable.exe"
-$installer = "$root/dist/$name-setup.exe"
-Copy-Item "$root/bin/discreetfs.exe" $portable
+$installer = Join-Path $root "dist\$name-setup.exe"
+$binary = (Resolve-Path "$root/bin/discreetfs.exe").Path
+$license = (Resolve-Path 'LICENSES/GPL-3.0-or-later.txt').Path
+Copy-Item $binary $portable
 
 $zipDir = New-Item -ItemType Directory "$root/portable"
 Copy-Item $portable "$zipDir/discreetfs.exe"
-Copy-Item 'LICENSES/GPL-3.0-or-later.txt' "$zipDir/LICENSE.txt"
+Copy-Item $license "$zipDir/LICENSE.txt"
 Compress-Archive -Path "$zipDir/*" -DestinationPath "$root/dist/$name.zip"
 Expand-Archive "$root/dist/$name.zip" "$root/extracted"
 & "$root/extracted/discreetfs.exe" --version
 if ($LASTEXITCODE -ne 0) { throw 'Portable executable failed' }
 
 $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-& $nsis /NOCD "/DBINARY=$root/bin/discreetfs.exe" "/DINSTALLER=$installer" "/DVERSION=$env:PACKAGE_VERSION" .tools/package/windows/windows.nsi
+& $nsis /NOCD "/DBINARY=$binary" "/DLICENSE=$license" "/DINSTALLER=$installer" "/DVERSION=$env:PACKAGE_VERSION" .tools/package/windows/windows.nsi
 if ($LASTEXITCODE -ne 0) { throw 'NSIS failed' }
 
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\DiscreetFS Preview'

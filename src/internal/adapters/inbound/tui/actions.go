@@ -24,7 +24,7 @@ import (
 	"strconv"
 	"syscall"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 	"github.com/guesant/discreet-fs/src/internal/domain/projection"

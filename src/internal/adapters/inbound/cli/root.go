@@ -106,7 +106,10 @@ func New(
 		newResolveCommand(services.Paths),
 		newFindCommand(services.Paths),
 		newDiscoverCommand(services.Paths),
-		newProfileCommand(services.ProfileCommands, services.Profiles),
+		newProfileCommand(
+			services.ProfileCommands,
+			services.Profiles,
+		),
 	)
 
 	if previewOnly {
@@ -136,12 +139,17 @@ func addPreviewCommands(root *cobra.Command) {
 	commands := []string{"validate", "mount", "list", "inspect", "unmount", "reload"}
 
 	for _, name := range commands {
-		root.AddCommand(&cobra.Command{
-			Use:   name,
-			Short: "Unavailable in this preview",
-			RunE: func(*cobra.Command, []string) error {
-				return &CommandError{Message: unavailable}
+		root.AddCommand(
+			&cobra.Command{
+				Use:   name,
+				Short: "Unavailable in this preview",
+				RunE: func(
+					*cobra.Command,
+					[]string,
+				) error {
+					return &CommandError{Message: unavailable}
+				},
 			},
-		})
+		)
 	}
 }

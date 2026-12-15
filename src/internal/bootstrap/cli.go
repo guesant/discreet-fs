@@ -60,22 +60,40 @@ func Execute(
 		ProfileCommands: profilecommand.Commands{Store: profiles},
 	}
 
-	if code, handled := platformServices(&services, preview, args, input, output); handled {
+	if code, handled := platformServices(
+		&services,
+		preview,
+		args,
+		input,
+		output,
+	); handled {
 		return code
 	}
 
-	command := cli.New(services, func(input io.Reader, output io.Writer) error {
-		return tui.Run(tui.Services{
-			Preview:     preview,
-			Paths:       preview,
-			Validate:    services.Validate,
-			Reload:      services.Reload,
-			Start:       services.Start,
-			Active:      services.Active,
-			Stop:        services.Stop,
-			PreviewOnly: previewOnly,
-		}, input, output)
-	}, Version, previewOnly)
+	command := cli.New(
+		services,
+		func(
+			input io.Reader,
+			output io.Writer,
+		) error {
+			return tui.Run(
+				tui.Services{
+					Preview:     preview,
+					Paths:       preview,
+					Validate:    services.Validate,
+					Reload:      services.Reload,
+					Start:       services.Start,
+					Active:      services.Active,
+					Stop:        services.Stop,
+					PreviewOnly: previewOnly,
+				},
+				input,
+				output,
+			)
+		},
+		Version,
+		previewOnly,
+	)
 	command.SetArgs(args)
 	command.SetIn(input)
 	command.SetOut(output)
