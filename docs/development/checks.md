@@ -53,3 +53,23 @@ tag and SHA-256 for the exact archive together. APT packages follow their
 Ubuntu channels and hosted runner image revisions follow GitHub's rollout.
 When updating the guest release, confirm that the pinned Lima version has the
 matching Ubuntu template.
+
+### Run Renovate
+
+The [Renovate workflow](../../.github/workflows/renovate.yml) runs daily at
+09:23 UTC and can be started manually from GitHub Actions.
+
+1. Under **Settings → Environments**, configure the `renovate` environment.
+   Allow only the default branch to deploy and leave required reviewers unset
+   so the scheduled run can start automatically.
+2. Create a fine-grained PAT with no expiration under the `guesant` account.
+   Under **Only select repositories**, select `discreet-fs`. Grant **Read and
+   write** for **Commit statuses**, **Contents**, **Issues**, **Pull requests**,
+   and **Workflows**, plus **Read-only** for **Dependabot alerts**. GitHub grants
+   **Metadata** automatically. See the [Renovate permissions reference](https://docs.renovatebot.com/modules/platform/github/#running-using-a-fine-grained-token).
+3. Save the PAT as the `RENOVATE_TOKEN` secret in the `renovate` environment.
+   Replace this same secret when rotating the token. Pull requests opened by
+   the workflow are attributed to the token owner's GitHub account.
+4. Run **Renovate** from the default branch with **dry_run** enabled and
+   inspect the log. Then run with **dry_run** disabled and check for the
+   **Dependency Dashboard** issue and any eligible update pull requests.
