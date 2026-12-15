@@ -4,6 +4,7 @@ version = 1
 path = [
     "README.md",
     "docs/**/*.md",
+    "docs/assets/branding/discreetfs.png",
     ".editorconfig",
     ".github/PULL_REQUEST_TEMPLATE.md",
     "CODEOWNERS",

@@ -19,6 +19,8 @@ share without showing every client or workspace. Creating a projection leaves
 the source files in place. Use the mounted paths from your file manager,
 terminal, or editor.
 
+<img src="docs/assets/branding/discreetfs.png" alt="DiscreetFS mascot, a sloth wearing a fedora and trench coat" width="240">
+
 ## Features
 
 - Compact and Expanded projections, available separately or together.
