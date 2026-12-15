@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+rules:
+  - id: go-tls-insecure-skip-verify
+    languages: [go]
+    severity: ERROR
+    message: Keep TLS certificate verification enabled.
+    pattern: 'tls.Config{..., InsecureSkipVerify: true, ...}'

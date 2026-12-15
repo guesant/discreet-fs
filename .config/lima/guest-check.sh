@@ -27,7 +27,7 @@ main() {
   case ${1:-} in
     build | verify) exec mise exec -- moon run "discreetfs:$1" ;;
     check) run_quality_checks ;;
-    test) exec mise exec -- go test ./... ;;
+    test) exec mise exec -- go test ./... ./.tools/gostyle ;;
     security) exec mise exec -- moon run discreetfs:security-check ;;
 
     *)

@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "@biomejs/biome": "2.4.8",
+    "@ast-grep/cli": "0.45.3",
+    "markdownlint-cli2": "0.24.0",
+    "jscpd": "5.4.2",
+    "renovate": "44.201.1",
+    "stylelint": "16.26.1",
+    "knip": "6.44.1"
+  },
+  "overrides": {
+    "fastq": "1.20.0"
+  }
+}

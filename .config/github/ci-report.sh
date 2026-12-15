@@ -36,6 +36,18 @@ main() {
     printf '::warning::Go module tidy advisory ended with %s. See its job log.\n' "${advisory_result}"
   fi
 
+  local event=${CI_EVENT:?Missing CI event}
+  local review_result=${DEPENDENCY_REVIEW_RESULT:?Missing Dependency Review result}
+  local expected_review=skipped
+  if [[ ${event} == pull_request ]]; then
+    expected_review=success
+  fi
+  printf -- '- Dependency Review: **%s**\n' "${review_result}" >>"${summary_file}"
+  if [[ ${review_result} != "${expected_review}" ]]; then
+    printf '::error::Unexpected Dependency Review result: %s.\n' "${review_result}"
+    return 1
+  fi
+
   if [[ ${required_result} != success ]]; then
     printf '::error::All required checks must succeed. Matrix result: %s.\n' "${required_result}"
     return 1

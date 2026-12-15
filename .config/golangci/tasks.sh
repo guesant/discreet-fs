@@ -21,7 +21,7 @@ unset GOFUMPT_SPLIT_LONG_LINES
 
 readonly GO_FORMAT_CONFIG=.config/golangci/format.yml
 readonly GO_LINT_CONFIG=.config/golangci/lint.yml
-readonly GO_STYLE_TOOL=./tools/gostyle
+readonly GO_STYLE_TOOL=./.tools/gostyle
 readonly TASK_SCRIPT=${BASH_SOURCE[0]}
 readonly LINT_FINDINGS=10
 readonly -a GO_LINTER=(golangci-lint run -c "${GO_LINT_CONFIG}")
@@ -39,7 +39,8 @@ run_go_formatters() (
 )
 
 style() {
-  go run "${GO_STYLE_TOOL}" "$@"
+  go run "${GO_STYLE_TOOL}" "$@" || return "$?"
+  (cd -- "${GO_STYLE_TOOL}" && go run . "$@")
 }
 
 prepare_format_workspace() {
@@ -61,7 +62,7 @@ format_workspace() (
   git init -q || exit "$?"
 
   style lists fix
-  run_go_formatters .
+  run_go_formatters . ./.tools/gostyle
   style lists fix
   style spacing fix
   style lists check
@@ -120,8 +121,10 @@ format_fix() {
 lint_check() {
   local spacing_status=0 lint_status=0
 
-  go run "${GO_STYLE_TOOL}" spacing check || spacing_status=${LINT_FINDINGS}
-  "${GO_LINTER[@]}" ./... || lint_status=$?
+  # Both formatter invocations explicitly propagate failures.
+  # shellcheck disable=SC2310
+  style spacing check || spacing_status=${LINT_FINDINGS}
+  "${GO_LINTER[@]}" ./... ./.tools/gostyle || lint_status=$?
 
   if ((lint_status != 0)); then
     return "${lint_status}"
@@ -133,7 +136,7 @@ lint_fix() {
   local lint_status=0
 
   style spacing fix
-  "${GO_LINTER[@]}" --fix ./... || lint_status=$?
+  "${GO_LINTER[@]}" --fix ./... ./.tools/gostyle || lint_status=$?
   if ((lint_status != 0 && lint_status != LINT_FINDINGS)); then
     return "${lint_status}"
   fi

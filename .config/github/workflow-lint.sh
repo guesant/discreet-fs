@@ -25,6 +25,7 @@ audit_workflows() (
     curl --disable --fail --silent --show-error --max-time 30 \
       --output /dev/null --config - https://api.github.com/rate_limit
 
+  mkdir -p .build/ci-reports
   zizmor \
     --config .github/zizmor.yml \
     --persona=auditor \
@@ -32,7 +33,7 @@ audit_workflows() (
     --no-ignores \
     --min-severity=informational \
     --min-confidence=low \
-    --format=plain .
+    --format=sarif . >.build/ci-reports/zizmor.sarif
 )
 
 main() {

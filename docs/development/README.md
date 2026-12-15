@@ -33,7 +33,7 @@ CI aligned. Install Lima 2.3 and QEMU on the Linux host. On NixOS, use
 5. Run the Go test suite.
 
    ```bash
-   mise exec -- go test ./...
+   mise exec -- go test ./... ./.tools/gostyle
    ```
 
 The [Lima template](../../.config/lima/ubuntu.yaml) provisions system
@@ -42,13 +42,16 @@ and [lockfile](../../.config/mise/mise.lock) pin the remaining tools. Moon reads
 the [workspace](../../.config/moon/workspace.hcl) and task files under
 `.config/moon/`. Build output is `.build/discreetfs`.
 
+The root [go.work](../../go.work) includes the repository module. Go commands
+run from the checkout automatically use this workspace.
+
 ## Find and change the implementation
 
 Start at [the executable](../../src/cmd/discreetfs/) and
 [bootstrap wiring](../../src/internal/bootstrap/) to trace CLI, TUI, and worker
 startup. [Architecture](../architecture/README.md) maps the domain, handlers,
 ports, and adapters. Quality and formatting tools live under
-[tools](../../tools/) and [.config](../../.config/).
+[.tools](../../.tools/) and [.config](../../.config/).
 
 Use the projection preview query as a small example of a use case. Define
 the interface consumed by the CLI or TUI in the inbound ports, put the handler
@@ -62,7 +65,7 @@ could disclose them.
 
 ## Test changes
 
-`go test ./...` runs the Go suite, including tests for the repository's
+`go test ./... ./.tools/gostyle` runs the Go suite, including tests for the repository's
 `gostyle` formatter. Build and run the [quick-start walkthrough](../getting-started/quick-start.md)
 in the Lima guest to exercise actual FUSE mounting. Use isolated directories for
 filesystem tests and isolated configuration for profile tests. For changes

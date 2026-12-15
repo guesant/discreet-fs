@@ -10,6 +10,8 @@ path = [
     "CODEOWNERS",
     ".gitignore",
     "go.mod",
+    "go.work",
+    "go.work.sum",
     "go.sum",
     ".config/lima/ubuntu.yaml",
     ".tools/package/linux/nfpm.yaml",

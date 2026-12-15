@@ -109,15 +109,24 @@ STUB
 check_ci_gate() (
   local project=$1 summary_file=$2 failed_status=0
 
-  REQUIRED_RESULT=success ADVISORY_RESULT=failure GITHUB_STEP_SUMMARY="${summary_file}" \
+  CI_EVENT=push DEPENDENCY_REVIEW_RESULT=skipped \
+    REQUIRED_RESULT=success ADVISORY_RESULT=failure GITHUB_STEP_SUMMARY="${summary_file}" \
     bash "${project}/.config/github/ci-report.sh" >"${summary_file}.log"
   grep -Fq -- 'Required checks: **success**' "${summary_file}"
   grep -Fq -- '::warning::' "${summary_file}.log"
 
-  REQUIRED_RESULT=failure ADVISORY_RESULT=success GITHUB_STEP_SUMMARY="${summary_file}" \
+  CI_EVENT=pull_request DEPENDENCY_REVIEW_RESULT=success \
+    REQUIRED_RESULT=failure ADVISORY_RESULT=success GITHUB_STEP_SUMMARY="${summary_file}" \
     bash "${project}/.config/github/ci-report.sh" >"${summary_file}.log" || failed_status=$?
   [[ ${failed_status} == 1 ]]
-  grep -Fq -- '::error::' "${summary_file}.log"
+  grep -Fq -- 'All required checks must succeed' "${summary_file}.log"
+
+  failed_status=0
+  CI_EVENT=pull_request DEPENDENCY_REVIEW_RESULT=failure \
+    REQUIRED_RESULT=success ADVISORY_RESULT=success GITHUB_STEP_SUMMARY="${summary_file}" \
+    bash "${project}/.config/github/ci-report.sh" >"${summary_file}.log" || failed_status=$?
+  [[ ${failed_status} == 1 ]]
+  grep -Fq -- 'Unexpected Dependency Review result' "${summary_file}.log"
 )
 
 main() (

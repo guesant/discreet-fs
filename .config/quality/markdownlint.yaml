@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+config:
+  default: true
+  MD013: false
+  MD033: false
+  MD041: false
+  MD012: false
+  MD036: false
+  MD060: false

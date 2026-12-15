@@ -20,7 +20,7 @@ Run checks in the [development environment](README.md). Invoke tasks as
 [GolangCI-Lint](../../.config/golangci/) runs gofumpt, goimports, and golines
 in that order. Imports are grouped into standard, external, and project
 packages. Golines targets 100 columns with eight-column tabs, and `lll`
-reports residual long lines. The repository's [gostyle formatter](../../tools/gostyle/)
+reports residual long lines. The repository's [gostyle formatter](../../.tools/gostyle/)
 expands lists of two or more arguments or parameters and separates control
 statements from neighboring statements. Use trailing commas for multiline
 lists, including multiline generic instantiations. Changes around explicit

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+id: go-unsafe-import
+language: Go
+severity: error
+message: Avoid importing unsafe in Go code.
+rule:
+  kind: import_spec
+  regex: '"unsafe"$'
