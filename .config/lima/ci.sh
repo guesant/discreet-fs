@@ -44,8 +44,8 @@ prepare_guest() {
   sudo apt-get update
   sudo apt-get install -y --no-install-recommends acl qemu-system-x86 qemu-utils ovmf
   # Lima selects KVM when the device exists, even if the runner cannot open it.
-  if [[ -c /dev/kvm && ( ! -r /dev/kvm || ! -w /dev/kvm ) ]]; then
-    sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+  if [[ -c /dev/kvm && (! -r /dev/kvm || ! -w /dev/kvm) ]]; then
+    sudo setfacl -m "u:${EUID}:rw" /dev/kvm
   fi
   install_lima "${lima_directory}" "${archive}"
   mkdir -p -- "${workspace}/.cache/moon"
@@ -56,16 +56,16 @@ prepare_guest() {
     --name="${INSTANCE_NAME}" \
     --mount-only="${workspace}:w" \
     "${LIMA_TEMPLATE}" || {
-    start_status=$?
-    for log in "${LIMA_HOME:-${HOME}/.lima}/${INSTANCE_NAME}"/ha.stderr.log \
-      "${LIMA_HOME:-${HOME}/.lima}/${INSTANCE_NAME}"/serial*.log; do
-      if [[ -f ${log} ]]; then
-        printf '\n%s\n' "${log}" >&2
-        tail -n 80 -- "${log}" >&2
-      fi
-    done
-    return "${start_status}"
-  }
+      start_status=$?
+      for log in "${LIMA_HOME:-${HOME}/.lima}/${INSTANCE_NAME}"/ha.stderr.log \
+        "${LIMA_HOME:-${HOME}/.lima}/${INSTANCE_NAME}"/serial*.log; do
+        if [[ -f ${log} ]]; then
+          printf '\n%s\n' "${log}" >&2
+          tail -n 80 -- "${log}" >&2
+        fi
+      done
+      return "${start_status}"
+    }
 
   "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- mise trust
   "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- mise install
