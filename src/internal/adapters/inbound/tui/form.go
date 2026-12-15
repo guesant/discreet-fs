@@ -57,19 +57,42 @@ type form struct {
 }
 
 func newForm(preview bool) form {
-	f := form{preview: preview, fields: []field{
-		pathField("Source", ""), pathField("Mount point", ""),
-		{label: "Strategy", options: []string{"compact", "expanded", "both"}},
-		pathField("Compact name", "Compact"), pathField("Expanded name", "Expanded"),
-		{label: "Execution", options: []string{"Select a mode", "foreground", "background"}},
-		{label: "Access", options: []string{readWriteLabel, readOnlyLabel}},
-	}}
+	f := form{
+		preview: preview,
+		fields: []field{
+			pathField(
+				"Source",
+				"",
+			),
+			pathField(
+				"Mount point",
+				"",
+			),
+			{label: "Strategy", options: []string{"compact", "expanded", "both"}},
+			pathField(
+				"Compact name",
+				"Compact",
+			),
+			pathField(
+				"Expanded name",
+				"Expanded",
+			),
+			{
+				label:   "Execution",
+				options: []string{"Select a mode", "foreground", "background"},
+			},
+			{label: "Access", options: []string{readWriteLabel, readOnlyLabel}},
+		},
+	}
 	return f
 }
 
 const defaultInputWidth = 48
 
-func pathField(label, placeholder string) field {
+func pathField(
+	label,
+	placeholder string,
+) field {
 	input := textinput.New()
 	input.Placeholder = placeholder
 	input.Prompt = ""
@@ -91,30 +114,52 @@ func (f *form) visible(index int) bool {
 
 func (f *form) controls() []int {
 	order := []int{
-		sourceField, browseSource, targetField, browseTarget, strategyField,
-		compactNameField, expandedNameField, executionField, accessField, confirmForm,
+		sourceField,
+		browseSource,
+		targetField,
+		browseTarget,
+		strategyField,
+		compactNameField,
+		expandedNameField,
+		executionField,
+		accessField,
+		confirmForm,
 	}
-	visible := make([]int, 0, len(order))
+	visible := make(
+		[]int,
+		0,
+		len(order),
+	)
+
 	for _, control := range order {
 		if f.visible(control) {
-			visible = append(visible, control)
+			visible = append(
+				visible,
+				control,
+			)
 		}
 	}
+
 	return visible
 }
 
 func (f *form) moveFocus(direction int) {
 	controls := f.controls()
-	index := slices.Index(controls, f.row)
+	index := slices.Index(
+		controls,
+		f.row,
+	)
 	f.row = controls[(index+direction+len(controls))%len(controls)]
 }
 
 func (m *model) edit(key tea.KeyMsg) tea.Cmd {
 	f := m.form
 	name := key.String()
+
 	if f.editing {
 		return m.editInput(key)
 	}
+
 	switch name {
 	case keyTab, keyDown:
 		f.moveFocus(1)
@@ -129,17 +174,20 @@ func (m *model) edit(key tea.KeyMsg) tea.Cmd {
 	case " ":
 		if f.row < len(f.fields) {
 			field := &f.fields[f.row]
+
 			if len(field.options) > 0 {
 				field.value = (field.value + 1) % len(field.options)
 			}
 		}
 	}
+
 	return nil
 }
 
 func (m *model) editInput(key tea.KeyMsg) tea.Cmd {
 	f := m.form
 	input := f.fields[f.row].input
+
 	switch key.String() {
 	case keyBrowse:
 		if f.row == sourceField || f.row == targetField {
@@ -148,14 +196,17 @@ func (m *model) editInput(key tea.KeyMsg) tea.Cmd {
 	case keyEnter, keyEscape, keyTab, keyBackTab:
 		f.editing = false
 		input.Blur()
+
 		switch key.String() {
 		case keyTab:
 			f.moveFocus(1)
 		case keyBackTab:
 			f.moveFocus(-1)
 		}
+
 		return nil
 	}
+
 	updated, cmd := input.Update(key)
 	*input = updated
 	return cmd
@@ -163,6 +214,7 @@ func (m *model) editInput(key tea.KeyMsg) tea.Cmd {
 
 func (m *model) activateControl() tea.Cmd {
 	f := m.form
+
 	switch f.row {
 	case confirmForm:
 		m.status, m.statusError = "", false
@@ -175,60 +227,96 @@ func (m *model) activateControl() tea.Cmd {
 			return input.Focus()
 		}
 	}
+
 	return nil
 }
 
 func (m *model) reviewForm() tea.Cmd {
 	f := m.form
 	options := projection.Options{
-		Strategy: projection.Strategy(f.fields[strategyField].options[f.fields[strategyField].value]),
+		Strategy: projection.Strategy(
+			f.fields[strategyField].options[f.fields[strategyField].value],
+		),
 	}
+
 	if options.Strategy == projection.Both {
-		options.CompactName, options.ExpandedName = f.fields[compactNameField].input.Value(), f.fields[expandedNameField].input.Value()
+		options.CompactName = f.fields[compactNameField].input.Value()
+		options.ExpandedName = f.fields[expandedNameField].input.Value()
 	}
+
 	options, err := options.Validated()
+
 	if err != nil {
 		m.statusError = true
 		m.status = err.Error()
 		return nil
 	}
+
 	source := expandHome(f.fields[sourceField].input.Value())
+
 	if source == "" {
 		m.statusError = true
 		m.status = "Source directory is required."
 		return nil
 	}
+
 	if f.preview {
-		return m.loadPreview(source, options)
+		return m.loadPreview(
+			source,
+			options,
+		)
 	}
+
 	mode := mount.Mode(f.fields[executionField].options[f.fields[executionField].value])
 	config, err := (mount.Config{
-		Source: source, Target: expandHome(f.fields[targetField].input.Value()), Projection: options,
-		Mode: mode, ReadOnly: f.fields[accessField].value == 1,
+		Source:     source,
+		Target:     expandHome(f.fields[targetField].input.Value()),
+		Projection: options,
+		Mode:       mode,
+		ReadOnly:   f.fields[accessField].value == 1,
 	}).Validated()
+
 	if err != nil {
 		m.statusError = true
 		m.status = err.Error()
 		return nil
 	}
+
 	m.busy = true
 	return func() tea.Msg {
-		validated, err := m.services.Validate.Validate(m.ctx, config)
+		validated, err := m.services.Validate.Validate(
+			m.ctx,
+			config,
+		)
+
 		if err != nil {
 			return result{
-				err:    err,
-				status: "Could not validate mount configuration. Choose an accessible source and an empty, separate mount point.",
+				err: err,
+				status: "Could not validate mount configuration. " +
+					"Choose an accessible source " +
+					"and an empty, separate mount point.",
 			}
 		}
+
 		return result{screen: review, config: &validated}
 	}
 }
 
 func expandHome(path string) string {
-	if path == "~" || strings.HasPrefix(path, "~/") {
+	if path == "~" || strings.HasPrefix(
+		path,
+		"~/",
+	) {
 		if home, err := os.UserHomeDir(); err == nil {
-			return filepath.Join(home, strings.TrimPrefix(path, "~"))
+			return filepath.Join(
+				home,
+				strings.TrimPrefix(
+					path,
+					"~",
+				),
+			)
 		}
 	}
+
 	return path
 }

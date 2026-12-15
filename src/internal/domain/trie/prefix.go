@@ -28,15 +28,19 @@ type Prefixes struct {
 
 func (p *Prefixes) Add(name string) {
 	current := &p.root
+
 	for _, char := range name {
 		if current.children == nil {
 			current.children = make(map[rune]*node)
 		}
+
 		child := current.children[char]
+
 		if child == nil {
 			child = &node{}
 			current.children[char] = child
 		}
+
 		child.count++
 		current = child
 	}
@@ -46,11 +50,14 @@ func (p *Prefixes) Add(name string) {
 // When the entire name is shared, it returns the entire name.
 func (p *Prefixes) Shortest(name string) string {
 	current := &p.root
+
 	for offset, char := range name {
 		if current != &p.root && current.count == 1 {
 			return name[:offset]
 		}
+
 		current = current.children[char]
 	}
+
 	return name
 }

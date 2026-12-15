@@ -1,0 +1,130 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "automerge": false,
+  "platformAutomerge": false,
+  "separateMinorPatch": true,
+  "packageRules": [
+    {
+      "matchManagers": [
+        "gomod"
+      ],
+      "postUpdateOptions": [
+        "gomodTidy"
+      ]
+    },
+    {
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepTypes": [
+        "indirect"
+      ],
+      "enabled": true
+    },
+    {
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepTypes": [
+        "require",
+        "indirect"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "groupName": null,
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepTypes": [
+        "golang"
+      ],
+      "enabled": true,
+      "versioning": "semver",
+      "groupName": "Go toolchain",
+      "minimumGroupSize": 2
+    },
+    {
+      "matchManagers": [
+        "mise"
+      ],
+      "matchPackageNames": [
+        "golang/go"
+      ],
+      "versioning": "semver",
+      "groupName": "Go toolchain",
+      "minimumGroupSize": 2
+    },
+    {
+      "matchDatasources": [
+        "endoflife-date"
+      ],
+      "matchPackageNames": [
+        "ubuntu"
+      ],
+      "allowedVersions": "/^[0-9][02468]\\.04$/"
+    }
+  ],
+  "mise": {
+    "lockFileMaintenance": {
+      "enabled": true
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.config\\/lima\\/(?:ci|provision\\/toolchain)\\.sh$/"
+      ],
+      "matchStrings": [
+        "readonly (?<tool>LIMA|MISE|MOON)_REPOSITORY=(?<packageName>[^\\s]+)\\r?\\nreadonly [A-Z]+_VERSION=(?<currentValue>v\\d+\\.\\d+\\.\\d+)\\r?\\nreadonly [A-Z]+_SHA256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "custom.{{{tool}}}",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.config\\/lima\\/ubuntu\\.yaml$/"
+      ],
+      "matchStrings": [
+        "template:_images/ubuntu-(?<currentValue>\\d{2}\\.\\d{2})"
+      ],
+      "depNameTemplate": "Ubuntu Lima guest",
+      "packageNameTemplate": "ubuntu",
+      "datasourceTemplate": "endoflife-date",
+      "versioningTemplate": "loose"
+    }
+  ],
+  "customDatasources": {
+    "LIMA": {
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/lima-vm/lima/releases?per_page=100",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [$[draft = false and prerelease = false and $contains(tag_name, /^v[0-9]+\\.[0-9]+\\.[0-9]+$/)].($archive := \"lima-\" & $substring(tag_name, 1) & \"-Linux-x86_64.tar.gz\"; $asset := assets[name = $archive and $type(digest) = \"string\" and $contains(digest, /^sha256:[a-f0-9]{64}$/)]; $count($asset) = 1 ? {\"version\": tag_name, \"digest\": $substring($asset.digest, 7), \"releaseTimestamp\": published_at} : undefined)]}"
+      ]
+    },
+    "MISE": {
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/jdx/mise/releases?per_page=100",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [$[draft = false and prerelease = false and $contains(tag_name, /^v[0-9]+\\.[0-9]+\\.[0-9]+$/)].($archive := \"mise-\" & tag_name & \"-linux-x64.tar.gz\"; $asset := assets[name = $archive and $type(digest) = \"string\" and $contains(digest, /^sha256:[a-f0-9]{64}$/)]; $count($asset) = 1 ? {\"version\": tag_name, \"digest\": $substring($asset.digest, 7), \"releaseTimestamp\": published_at} : undefined)]}"
+      ]
+    },
+    "MOON": {
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/moonrepo/moon/releases?per_page=100",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [$[draft = false and prerelease = false and $contains(tag_name, /^v[0-9]+\\.[0-9]+\\.[0-9]+$/)].($archive := \"moon_cli-x86_64-unknown-linux-gnu.tar.xz\"; $asset := assets[name = $archive and $type(digest) = \"string\" and $contains(digest, /^sha256:[a-f0-9]{64}$/)]; $count($asset) = 1 ? {\"version\": tag_name, \"digest\": $substring($asset.digest, 7), \"releaseTimestamp\": published_at} : undefined)]}"
+      ]
+    }
+  }
+}

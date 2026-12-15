@@ -35,65 +35,140 @@ func newTreeCommand(query inbound.ProjectionPreview) *cobra.Command {
 		Use:   "tree SOURCE",
 		Short: "Preview a source directory projection",
 		Args:  exactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateProjectionFlags(cmd, options); err != nil {
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
+			if err := validateProjectionFlags(
+				cmd,
+				options,
+			); err != nil {
 				return err
 			}
-			root, err := query.Preview(cmd.Context(), args[0], options)
+
+			root, err := query.Preview(
+				cmd.Context(),
+				args[0],
+				options,
+			)
+
 			if err != nil {
 				return projectionError(err)
 			}
+
 			if jsonOutput {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(root)
 			}
-			return writeTree(cmd.OutOrStdout(), root.Children, "")
+
+			return writeTree(
+				cmd.OutOrStdout(),
+				root.Children,
+				"",
+			)
 		},
 	}
-	addProjectionFlags(cmd, &options)
-	cmd.Flags().BoolVar(&jsonOutput, jsonFlag, false, jsonFlagHelp)
+	addProjectionFlags(
+		cmd,
+		&options,
+	)
+	cmd.Flags().BoolVar(
+		&jsonOutput,
+		jsonFlag,
+		false,
+		jsonFlagHelp,
+	)
 	return cmd
 }
 
-func addProjectionFlags(cmd *cobra.Command, options *projection.Options) {
+func addProjectionFlags(
+	cmd *cobra.Command,
+	options *projection.Options,
+) {
 	cmd.Flags().
-		StringVar((*string)(&options.Strategy), strategyFlag, "compact", "Projection strategy (compact, expanded, both)")
-	cmd.Flags().StringVar(&options.CompactName, compactNameFlag, "", "Root name for the compact projection")
-	cmd.Flags().StringVar(&options.ExpandedName, expandedNameFlag, "", "Root name for the expanded projection")
+		StringVar(
+			(*string)(&options.Strategy),
+			strategyFlag,
+			"compact",
+			"Projection strategy (compact, expanded, both)",
+		)
+	cmd.Flags().StringVar(
+		&options.CompactName,
+		compactNameFlag,
+		"",
+		"Root name for the compact projection",
+	)
+	cmd.Flags().StringVar(
+		&options.ExpandedName,
+		expandedNameFlag,
+		"",
+		"Root name for the expanded projection",
+	)
 }
 
-func writeTree(out io.Writer, children []*projection.Node, indent string) error {
+func writeTree(
+	out io.Writer,
+	children []*projection.Node,
+	indent string,
+) error {
 	for i, child := range children {
 		branch, padding := "├── ", "│   "
+
 		if i == len(children)-1 {
 			branch, padding = "└── ", "    "
 		}
+
 		name := escapePath(child.Name)
-		if _, err := fmt.Fprintf(out, "%s%s%s/\n", indent, branch, name); err != nil {
+
+		if _, err := fmt.Fprintf(
+			out,
+			"%s%s%s/\n",
+			indent,
+			branch,
+			name,
+		); err != nil {
 			return err
 		}
-		if err := writeTree(out, child.Children, indent+padding); err != nil {
+
+		if err := writeTree(
+			out,
+			child.Children,
+			indent+padding,
+		); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
-func validateProjectionFlags(cmd *cobra.Command, options projection.Options) error {
+func validateProjectionFlags(
+	cmd *cobra.Command,
+	options projection.Options,
+) error {
 	for _, flag := range []string{strategyFlag, compactNameFlag, expandedNameFlag} {
 		if cmd.Flags().Changed(flag) && cmd.Flags().Lookup(flag).Value.String() == "" {
-			return &UsageError{cause: fmt.Errorf("--%s cannot be empty", flag)}
+			return &UsageError{
+				cause: fmt.Errorf(
+					"--%s cannot be empty",
+					flag,
+				),
+			}
 		}
 	}
+
 	if _, err := options.Validated(); err != nil {
 		return &UsageError{cause: err}
 	}
+
 	return nil
 }
 
 func projectionError(err error) error {
 	message := "could not build projection"
+
 	if invalid, ok := errors.AsType[projection.TreeError](err); ok {
 		message += ": " + invalid.Error()
 	}
+
 	return &CommandError{Message: message, Cause: err}
 }

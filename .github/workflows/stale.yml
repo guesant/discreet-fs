@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Close stale issues and pull requests
+
+on:
+  schedule:
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: stale
+
+permissions: {}
+
+jobs:
+  stale:
+    name: Mark and close stale threads
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write # Label, comment on, and close stale issues.
+      pull-requests: write # Label, comment on, and close stale pull requests.
+    steps:
+      - uses: actions/stale@1e223db275d687790206a7acac4d1a11bd6fe629 # v10.4.0
+        with:
+          days-before-stale: 60
+          days-before-close: 14
+          stale-issue-label: stale
+          stale-pr-label: stale
+          exempt-issue-labels: pinned,security
+          exempt-pr-labels: pinned,security
+          stale-issue-message: 'This issue has had no activity for 60 days and is marked stale. It will be closed in 14 days unless there is further activity.'
+          stale-pr-message: 'This pull request has had no activity for 60 days and is marked stale. It will be closed in 14 days unless there is further activity.'
+          close-issue-message: 'This issue was closed after 14 days without activity while marked stale. It can be reopened if it is still relevant.'
+          close-pr-message: 'This pull request was closed after 14 days without activity while marked stale. It can be reopened if it is still relevant.'
+          close-issue-reason: not_planned
+          delete-branch: false

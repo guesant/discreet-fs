@@ -25,44 +25,63 @@ import (
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 )
 
-func (n *synthetic) Getxattr(ctx context.Context, name string, dest []byte) (uint32, syscall.Errno) {
+func (n *synthetic) Getxattr(
+	ctx context.Context,
+	name string,
+	dest []byte,
+) (uint32, syscall.Errno) {
 	if len(n.path) != 0 {
 		return 0, syscall.ENODATA
 	}
+
 	switch name {
 	case mount.ConfigAttribute:
 		data, err := json.Marshal(n.projection.config)
+
 		if err != nil {
 			return 0, syscall.EIO
 		}
+
 		length := uint64(len(data))
+
 		if length > math.MaxUint32 {
 			return 0, syscall.EOVERFLOW
 		}
+
 		size := uint32(length)
+
 		if len(dest) == 0 {
 			return size, 0
 		}
+
 		if len(dest) < len(data) {
 			return size, syscall.ERANGE
 		}
-		copy(dest, data)
+
+		copy(
+			dest,
+			data,
+		)
 		return size, 0
 	case mount.StatusAttribute:
 		if len(dest) != 0 {
 			dest[0] = '0'
+
 			if n.projection.stale.Load() {
 				dest[0] = '1'
 			}
 		}
+
 		return 1, 0
 	case mount.ReloadAttribute:
 		if len(dest) > 0 {
 			if err := n.projection.refresh(ctx); err != nil {
 				return 0, syscall.EINVAL
 			}
+
 			dest[0] = '1'
 		}
+
 		return 1, 0
 	default:
 		return 0, syscall.ENODATA

@@ -1,5 +1,6 @@
 tasks = {
   format-check = {
+    deps = ["~:shell-format-check"]
     script = "bash .config/golangci/tasks.sh format-check"
     inputs = [
       "**/*.go",

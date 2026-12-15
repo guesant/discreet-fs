@@ -53,30 +53,50 @@ type Services struct {
 	ProfileCommands inbound.ProfileCommands
 }
 
-func New(services Services, runTUI func(io.Reader, io.Writer) error) *cobra.Command {
+func New(
+	services Services,
+	runTUI func(
+		io.Reader,
+		io.Writer,
+	) error,
+) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "discreetfs",
 		Short:         "DiscreetFS terminal interface",
 		Args:          noArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		RunE: func(
+			cmd *cobra.Command,
+			_ []string,
+		) error {
 			input, inputOK := cmd.InOrStdin().(*os.File)
 			output, outputOK := cmd.OutOrStdout().(*os.File)
+
 			if !inputOK || !outputOK || !term.IsTerminal(int(input.Fd())) ||
 				!term.IsTerminal(int(output.Fd())) {
 				return &UsageError{
 					cause: errors.New(
-						"interactive terminal required. Run discreetfs --help for commands",
+						"interactive terminal required. " +
+							"Run discreetfs --help for commands",
 					),
 				}
 			}
-			return runTUI(input, output)
+
+			return runTUI(
+				input,
+				output,
+			)
 		},
 	}
-	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
-		return &UsageError{cause: err}
-	})
+	root.SetFlagErrorFunc(
+		func(
+			_ *cobra.Command,
+			err error,
+		) error {
+			return &UsageError{cause: err}
+		},
+	)
 	root.AddCommand(
 		newHelloCommand(services.Hello),
 		newTreeCommand(services.Preview),
@@ -84,12 +104,18 @@ func New(services Services, runTUI func(io.Reader, io.Writer) error) *cobra.Comm
 		newFindCommand(services.Paths),
 		newDiscoverCommand(services.Paths),
 		newValidateCommand(services.Validate),
-		newMountCommand(services.Start, services.Profiles),
+		newMountCommand(
+			services.Start,
+			services.Profiles,
+		),
 		newListCommand(services.Active),
 		newInspectCommand(services.Active),
 		newUnmountCommand(services.Stop),
 		newReloadCommand(services.Reload),
-		newProfileCommand(services.ProfileCommands, services.Profiles),
+		newProfileCommand(
+			services.ProfileCommands,
+			services.Profiles,
+		),
 	)
 	return root
 }

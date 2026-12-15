@@ -34,37 +34,63 @@ func (a Active) List(ctx context.Context) ([]mount.Active, error) {
 	return a.Table.List(ctx)
 }
 
-func (a Active) Inspect(ctx context.Context, target string) (mount.Active, error) {
+func (a Active) Inspect(
+	ctx context.Context,
+	target string,
+) (mount.Active, error) {
 	path, err := filepath.Abs(target)
+
 	if err != nil {
 		return mount.Active{}, err
 	}
+
 	mounts, err := a.List(ctx)
+
 	if err != nil {
 		return mount.Active{}, err
 	}
+
 	for _, active := range mounts {
 		if active.Target == path {
-			return a.details(ctx, active), nil
+			return a.details(
+				ctx,
+				active,
+			), nil
 		}
 	}
+
 	resolved, err := filepath.EvalSymlinks(path)
+
 	if err == nil {
 		for _, active := range mounts {
 			if active.Target == resolved {
-				return a.details(ctx, active), nil
+				return a.details(
+					ctx,
+					active,
+				), nil
 			}
 		}
 	}
+
 	return mount.Active{}, errors.New("no managed mount at that target")
 }
 
-func (a Active) details(ctx context.Context, active mount.Active) mount.Active {
+func (a Active) details(
+	ctx context.Context,
+	active mount.Active,
+) mount.Active {
 	if active.State == "mounted" {
-		if config, err := a.Control.Config(ctx, active); err == nil {
+		if config, err := a.Control.Config(
+			ctx,
+			active,
+		); err == nil {
 			active.Config = &config
-			active.ProjectionStale = a.Control.Stale(ctx, active)
+			active.ProjectionStale = a.Control.Stale(
+				ctx,
+				active,
+			)
 		}
 	}
+
 	return active
 }

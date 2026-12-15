@@ -22,16 +22,34 @@ import (
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 )
 
-func (h Handler) Start(ctx context.Context, config mount.Config, ready func() error) error {
+func (h Handler) Start(
+	ctx context.Context,
+	config mount.Config,
+	ready func() error,
+) error {
 	if config.Mode == mount.Foreground {
-		return h.Serve(ctx, config, ready)
+		return h.Serve(
+			ctx,
+			config,
+			ready,
+		)
 	}
-	config, err := h.Validation.Validate(ctx, config)
+
+	config, err := h.Validation.Validate(
+		ctx,
+		config,
+	)
+
 	if err != nil {
 		return err
 	}
-	if err := h.Launcher.Start(ctx, config); err != nil {
+
+	if err := h.Launcher.Start(
+		ctx,
+		config,
+	); err != nil {
 		return err
 	}
+
 	return ready()
 }

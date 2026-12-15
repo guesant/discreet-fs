@@ -28,10 +28,25 @@ type Handler struct {
 	Discovery outbound.DirectoryDiscovery
 }
 
-func (h Handler) Preview(ctx context.Context, source string, options projection.Options) (*projection.Node, error) {
-	names, err := h.Discovery.Directories(ctx, source)
+func (h Handler) Preview(
+	ctx context.Context,
+	source string,
+	options projection.Options,
+) (*projection.Node, error) {
+	names, err := h.Discovery.Directories(
+		ctx,
+		source,
+	)
+
 	if err != nil {
-		return nil, fmt.Errorf("discover source directories: %w", err)
+		return nil, fmt.Errorf(
+			"discover source directories: %w",
+			err,
+		)
 	}
-	return projection.Build(names, options)
+
+	return projection.Build(
+		names,
+		options,
+	)
 }

@@ -48,66 +48,125 @@ func (Session) Serve(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+
 	options, combined := mountOptions(config)
-	watcher := watchSource(ctx, config.Source)
+	watcher := watchSource(
+		ctx,
+		config.Source,
+	)
+
 	if watcher != nil {
-		defer closeWatcher(ctx, watcher)
+		defer closeWatcher(
+			ctx,
+			watcher,
+		)
 	}
+
 	initial, err := os.Stat(config.Source)
+
 	if err != nil {
-		slog.DebugContext(ctx, "could not read initial projection metadata", logErrorKey, err)
+		slog.DebugContext(
+			ctx,
+			"could not read initial projection metadata",
+			logErrorKey,
+			err,
+		)
 	}
+
 	tree, err := build(ctx)
+
 	if err != nil {
 		return err
 	}
+
 	live := &liveProjection{config: config, build: build}
 	root := &synthetic{projection: live, source: config.Source}
 	live.rootNode = root
 	live.root.Store(tree)
 	watchCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancel()
-	go live.watch(watchCtx, watcher, initial)
+	go live.watch(
+		watchCtx,
+		watcher,
+		initial,
+	)
 	lock, err := lockMountPoint(config.Target)
+
 	if err != nil {
 		return err
 	}
+
 	raw := &identifiedFS{
-		RawFileSystem: fs.NewNodeFS(root, options),
-		identities:    &live.identities,
-		directIO:      combined,
+		RawFileSystem: fs.NewNodeFS(
+			root,
+			options,
+		),
+		identities: &live.identities,
+		directIO:   combined,
 	}
-	server, err := fuse.NewServer(raw, config.Target, &options.MountOptions)
+	server, err := fuse.NewServer(
+		raw,
+		config.Target,
+		&options.MountOptions,
+	)
+
 	if err != nil {
-		return errors.Join(err, lock.Close())
+		return errors.Join(
+			err,
+			lock.Close(),
+		)
 	}
+
 	go server.Serve()
-	err = errors.Join(server.WaitMount(), lock.Close())
+	err = errors.Join(
+		server.WaitMount(),
+		lock.Close(),
+	)
+
 	if err != nil {
-		return errors.Join(err, server.Unmount())
+		return errors.Join(
+			err,
+			server.Unmount(),
+		)
 	}
-	return serveUntilUnmount(ctx, server, ready)
+
+	return serveUntilUnmount(
+		ctx,
+		server,
+		ready,
+	)
 }
 
-func serveUntilUnmount(ctx context.Context, server *fuse.Server, ready func() error) error {
+func serveUntilUnmount(
+	ctx context.Context,
+	server *fuse.Server,
+	ready func() error,
+) error {
 	stopped := make(chan struct{})
 	go func() {
 		server.Wait()
 		close(stopped)
 	}()
+
 	if err := ready(); err != nil {
-		return errors.Join(err, server.Unmount())
+		return errors.Join(
+			err,
+			server.Unmount(),
+		)
 	}
+
 	select {
 	case <-stopped:
 		return nil
 	case <-ctx.Done():
 	}
+
 	for {
 		if err := server.Unmount(); err == nil {
 			<-stopped
 			return nil
 		}
+
 		// A busy mount keeps serving until its users release open files.
 		select {
 		case <-stopped:
@@ -126,38 +185,75 @@ func mountOptions(config mount.Config) (*fs.Options, bool) {
 			Name:               mount.FilesystemName,
 			FsName:             mount.FilesystemName,
 			Options:            []string{"default_permissions"},
-			Logger:             log.New(io.Discard, "", 0),
+			Logger: log.New(
+				io.Discard,
+				"",
+				0,
+			),
 		},
 		EntryTimeout:    &zero,
 		AttrTimeout:     &zero,
 		NegativeTimeout: &zero,
 	}
 	combined := config.Projection.Strategy == projection.Both
+
 	if combined {
 		options.ExtraCapabilities |= fuse.CAP_DIRECT_IO_ALLOW_MMAP
 	}
+
 	if config.ReadOnly {
-		options.Options = append(options.Options, "ro")
+		options.Options = append(
+			options.Options,
+			"ro",
+		)
 	}
+
 	return options, combined
 }
 
-func watchSource(ctx context.Context, source string) *fsnotify.Watcher {
+func watchSource(
+	ctx context.Context,
+	source string,
+) *fsnotify.Watcher {
 	watcher, err := fsnotify.NewWatcher()
+
 	if err != nil {
-		slog.DebugContext(ctx, "could not start projection watcher", logErrorKey, err)
+		slog.DebugContext(
+			ctx,
+			"could not start projection watcher",
+			logErrorKey,
+			err,
+		)
 		return nil
 	}
+
 	if err := watcher.Add(source); err != nil {
-		slog.DebugContext(ctx, "could not watch projection source", logErrorKey, err)
-		closeWatcher(ctx, watcher)
+		slog.DebugContext(
+			ctx,
+			"could not watch projection source",
+			logErrorKey,
+			err,
+		)
+		closeWatcher(
+			ctx,
+			watcher,
+		)
 		return nil
 	}
+
 	return watcher
 }
 
-func closeWatcher(ctx context.Context, watcher *fsnotify.Watcher) {
+func closeWatcher(
+	ctx context.Context,
+	watcher *fsnotify.Watcher,
+) {
 	if err := watcher.Close(); err != nil {
-		slog.DebugContext(ctx, "could not close projection watcher", logErrorKey, err)
+		slog.DebugContext(
+			ctx,
+			"could not close projection watcher",
+			logErrorKey,
+			err,
+		)
 	}
 }

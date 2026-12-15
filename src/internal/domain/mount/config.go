@@ -41,6 +41,7 @@ func (c Config) Validated() (Config, error) {
 	if c.Mode != Foreground && c.Mode != Background {
 		return Config{}, errors.New("select exactly one execution mode")
 	}
+
 	return c.WithProjectionDefaults()
 }
 
@@ -48,10 +49,13 @@ func (c Config) WithProjectionDefaults() (Config, error) {
 	if c.Source == "" || c.Target == "" {
 		return Config{}, errors.New("source and mount point are required")
 	}
+
 	options, err := c.Projection.Validated()
+
 	if err != nil {
 		return Config{}, err
 	}
+
 	c.Projection = options
 	return c, nil
 }

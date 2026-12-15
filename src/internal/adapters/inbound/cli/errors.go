@@ -26,10 +26,17 @@ type UsageError struct {
 func (err *UsageError) Error() string { return err.cause.Error() }
 func (err *UsageError) Unwrap() error { return err.cause }
 
-func noArgs(cmd *cobra.Command, args []string) error {
-	if err := cobra.NoArgs(cmd, args); err != nil {
+func noArgs(
+	cmd *cobra.Command,
+	args []string,
+) error {
+	if err := cobra.NoArgs(
+		cmd,
+		args,
+	); err != nil {
 		return &UsageError{cause: err}
 	}
+
 	return nil
 }
 
@@ -43,10 +50,17 @@ func (err *CommandError) Error() string { return err.Message }
 func (err *CommandError) Unwrap() error { return err.Cause }
 
 func exactArgs(count int) cobra.PositionalArgs {
-	return func(cmd *cobra.Command, args []string) error {
-		if err := cobra.ExactArgs(count)(cmd, args); err != nil {
+	return func(
+		cmd *cobra.Command,
+		args []string,
+	) error {
+		if err := cobra.ExactArgs(count)(
+			cmd,
+			args,
+		); err != nil {
 			return &UsageError{cause: err}
 		}
+
 		return nil
 	}
 }

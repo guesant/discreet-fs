@@ -38,60 +38,149 @@ type screenView struct {
 func (m *model) View() string {
 	view := m.screenView()
 	header := m.theme.heading.Render("DiscreetFS") + "  " + m.theme.dim.Render(view.title)
+
 	if m.height < chromeRows+frameRows+1 {
-		return fit(header, m.width)
+		return fit(
+			header,
+			m.width,
+		)
 	}
+
 	height := m.height - chromeRows
+
 	if m.sidebar {
 		view.keys = "↑↓ Page  → Content  q Quit"
 	}
-	body := m.workArea(view, height)
+
+	body := m.workArea(
+		view,
+		height,
+	)
+
 	if m.width >= railMinWidth {
 		side := m.theme.panel(
-			m.panelTitle("Workspace", m.sidebar),
+			m.panelTitle(
+				"Workspace",
+				m.sidebar,
+			),
 			m.navigationRows(railWidth-frameColumns),
 			railWidth,
 			height,
 		)
-		body = lipgloss.JoinHorizontal(lipgloss.Top, side, " ", body)
+		body = lipgloss.JoinHorizontal(
+			lipgloss.Top,
+			side,
+			" ",
+			body,
+		)
 	} else if m.sidebar {
-		body = m.theme.panel("Workspace •", m.navigationRows(m.width-frameColumns), m.width, height)
+		body = m.theme.panel(
+			"Workspace •",
+			m.navigationRows(m.width-frameColumns),
+			m.width,
+			height,
+		)
 	}
-	return strings.Join([]string{
-		fit(header, m.width), body, fit(m.statusLine(), m.width),
-		fit(m.theme.accent.Render("Keys")+"  "+view.keys, m.width),
-	}, "\n")
+
+	return strings.Join(
+		[]string{
+			fit(
+				header,
+				m.width,
+			),
+			body,
+			fit(
+				m.statusLine(),
+				m.width,
+			),
+			fit(
+				m.theme.accent.Render("Keys")+"  "+view.keys,
+				m.width,
+			),
+		},
+		"\n",
+	)
 }
 
-func (m *model) workArea(view screenView, height int) string {
+func (m *model) workArea(
+	view screenView,
+	height int,
+) string {
 	width := m.contentWidth()
-	view.title = m.panelTitle(view.title, !m.sidebar)
+	view.title = m.panelTitle(
+		view.title,
+		!m.sidebar,
+	)
+
 	if m.screen == manage && m.width >= splitMinWidth {
 		listWidth := width / comparisonPanels
 		infoWidth := width - listWidth - panelGap
-		list := m.theme.panel(view.title, m.mountRows(listWidth-frameColumns), listWidth, height)
+		list := m.theme.panel(
+			view.title,
+			m.mountRows(listWidth-frameColumns),
+			listWidth,
+			height,
+		)
 		details := []string{"Select a mount to see its details."}
+
 		if len(m.mounts) > 0 {
-			details = m.mountDetails(m.mounts[m.cursor], infoWidth-frameColumns)
+			details = m.mountDetails(
+				m.mounts[m.cursor],
+				infoWidth-frameColumns,
+			)
 		}
-		info := m.theme.panel("Selected mount", details, infoWidth, height)
-		return lipgloss.JoinHorizontal(lipgloss.Top, list, " ", info)
+
+		info := m.theme.panel(
+			"Selected mount",
+			details,
+			infoWidth,
+			height,
+		)
+		return lipgloss.JoinHorizontal(
+			lipgloss.Top,
+			list,
+			" ",
+			info,
+		)
 	}
-	return m.theme.panel(view.title, view.rows, width, height)
+
+	return m.theme.panel(
+		view.title,
+		view.rows,
+		width,
+		height,
+	)
 }
 
-func (m *model) panelTitle(title string, focused bool) string {
+func (m *model) panelTitle(
+	title string,
+	focused bool,
+) string {
 	if focused {
 		return title + " •"
 	}
+
 	return title
 }
 
 func (m *model) navigationRows(width int) []string {
-	rows := make([]string, 0, len(navigation))
+	rows := make(
+		[]string,
+		0,
+		len(navigation),
+	)
+
 	for index, label := range navigation {
-		rows = append(rows, m.theme.item(label, index == m.page, width))
+		rows = append(
+			rows,
+			m.theme.item(
+				label,
+				index == m.page,
+				width,
+			),
+		)
 	}
+
 	return rows
 }
 
@@ -109,13 +198,19 @@ func (m *model) statusLine() string {
 }
 
 func (m *model) screenView() screenView {
-	width := max(1, m.contentWidth()-frameColumns)
+	width := max(
+		1,
+		m.contentWidth()-frameColumns,
+	)
+
 	switch m.screen {
 	case editor:
 		title := navigation[0]
+
 		if m.form.preview {
 			title = navigation[previewMenuIndex]
 		}
+
 		return screenView{title, m.formKeys(), m.formRows(width)}
 	case pickDirectory:
 		return screenView{
@@ -133,14 +228,19 @@ func (m *model) screenView() screenView {
 		return screenView{"Projection preview", "↑↓ Scroll  Esc Edit", m.previewRows(width)}
 	case manage:
 		keys := "← Sidebar  r Refresh"
+
 		if len(m.mounts) > 0 {
 			keys = "← Sidebar  ↑↓ Move  ↵ Inspect  l Reload  u Unmount  r List"
 		}
+
 		return screenView{"Active mounts", keys, m.mountRows(width)}
 	case inspect:
 		return screenView{"Mount details", "↑↓ Scroll  Esc Back", m.inspectRows(width)}
 	case confirmUnmount:
-		rows := wrapRows("Unmount "+strconv.Quote(m.selected.Target)+"?", width)
+		rows := wrapRows(
+			"Unmount "+strconv.Quote(m.selected.Target)+"?",
+			width,
+		)
 		rows[0] = m.theme.warning.Render(rows[0])
 		return screenView{"Confirm unmount", "Enter Confirm  Esc Cancel", rows}
 	default:
@@ -150,12 +250,15 @@ func (m *model) screenView() screenView {
 
 func (m *model) formKeys() string {
 	f := m.form
+
 	if f.editing {
 		if f.row == sourceField || f.row == targetField {
 			return "←→ Cursor  Enter Done  Tab Next  Ctrl+D Browse"
 		}
+
 		return "←→ Cursor  Enter Done  Tab Next"
 	}
+
 	switch f.row {
 	case browseSource, browseTarget:
 		return "← Sidebar  Tab Move  Enter Browse"
@@ -173,9 +276,15 @@ func (m *model) formKeys() string {
 func (m *model) formRows(width int) []string {
 	var focused int
 	controls := m.form.controls()
-	rows := make([]string, 0, len(controls))
+	rows := make(
+		[]string,
+		0,
+		len(controls),
+	)
+
 	for _, control := range controls {
 		selected := control == m.form.row
+
 		if inlineBrowse(width) {
 			switch control {
 			case browseSource, browseTarget:
@@ -183,23 +292,51 @@ func (m *model) formRows(width int) []string {
 			case sourceField, targetField:
 				browse := m.form.row == browseSource && control == sourceField ||
 					m.form.row == browseTarget && control == targetField
+
 				if selected || browse {
 					focused = len(rows)
 				}
-				rows = append(rows, m.inlinePathRow(control, width, selected, browse))
+
+				rows = append(
+					rows,
+					m.inlinePathRow(
+						control,
+						width,
+						selected,
+						browse,
+					),
+				)
 				continue
 			}
 		}
+
 		if selected {
 			focused = len(rows)
 		}
-		rows = append(rows, m.theme.item(m.formLabel(control), selected && !m.sidebar, width))
+
+		rows = append(
+			rows,
+			m.theme.item(
+				m.formLabel(control),
+				selected && !m.sidebar,
+				width,
+			),
+		)
 	}
-	start := windowStart(focused, m.pageSize())
+
+	start := windowStart(
+		focused,
+		m.pageSize(),
+	)
 	return rows[start:]
 }
 
-func (m *model) inlinePathRow(control, width int, selected, browse bool) string {
+func (m *model) inlinePathRow(
+	control,
+	width int,
+	selected,
+	browse bool,
+) string {
 	buttonWidth := len(browseButton)
 	label := m.theme.item(
 		m.formLabel(control),
@@ -207,10 +344,15 @@ func (m *model) inlinePathRow(control, width int, selected, browse bool) string 
 		width-buttonWidth-panelGap,
 	)
 	button := browseButton
+
 	if browse && !m.sidebar {
 		button = m.theme.selected.Render(button)
 	}
-	return fill(label, width-buttonWidth-panelGap) + " " + button
+
+	return fill(
+		label,
+		width-buttonWidth-panelGap,
+	) + " " + button
 }
 
 func (m *model) formLabel(control int) string {
@@ -218,100 +360,267 @@ func (m *model) formLabel(control int) string {
 	case confirmForm:
 		return "[ Confirm ]"
 	case browseSource:
-		return strings.Repeat(" ", fieldLabelWidth-selectionColumns) + "[ Browse source ]"
+		return strings.Repeat(
+			" ",
+			fieldLabelWidth-selectionColumns,
+		) + "[ Browse source ]"
 	case browseTarget:
-		return strings.Repeat(" ", fieldLabelWidth-selectionColumns) + "[ Browse mount point ]"
+		return strings.Repeat(
+			" ",
+			fieldLabelWidth-selectionColumns,
+		) + "[ Browse mount point ]"
 	default:
 		field := m.form.fields[control]
 		var value string
+
 		if field.input != nil {
 			value = field.input.View()
 		} else {
 			value = "‹ " + field.options[field.value] + " ›"
 		}
-		return fill(field.label, fieldLabelWidth-selectionColumns) + value
+
+		return fill(
+			field.label,
+			fieldLabelWidth-selectionColumns,
+		) + value
 	}
 }
 
 func (m *model) pickerRows(width int) []string {
 	picker := m.picker
-	size := max(1, m.pageSize()-frameRows)
-	start := windowStart(picker.cursor, size)
+	size := max(
+		1,
+		m.pageSize()-frameRows,
+	)
+	start := windowStart(
+		picker.cursor,
+		size,
+	)
 	rows := []string{
 		m.theme.heading.Render(strconv.Quote(picker.directory)),
-		position(picker.cursor, len(picker.names)),
+		position(
+			picker.cursor,
+			len(picker.names),
+		),
 	}
-	for index := start; index < min(len(picker.names), start+size); index++ {
-		rows = append(rows, m.theme.item(strconv.Quote(picker.names[index]), index == picker.cursor, width))
+
+	for index := start; index < min(
+		len(picker.names),
+		start+size,
+	); index++ {
+		rows = append(
+			rows,
+			m.theme.item(
+				strconv.Quote(picker.names[index]),
+				index == picker.cursor,
+				width,
+			),
+		)
 	}
+
 	return rows
 }
 
-func position(index, count int) string { return fmt.Sprintf("%d / %d", index+1, count) }
+func position(
+	index,
+	count int,
+) string {
+	return fmt.Sprintf(
+		"%d / %d",
+		index+1,
+		count,
+	)
+}
 
 func (m *model) wrappedPreview(width int) []string {
-	return wrapRows(strings.Join(m.lines, "\n"), width)
+	return wrapRows(
+		strings.Join(
+			m.lines,
+			"\n",
+		),
+		width,
+	)
 }
 
 func (m *model) previewRows(width int) []string {
 	if len(m.lines) == 0 {
 		return []string{emptyProjection}
 	}
-	size := max(1, m.pageSize()-1)
+
+	size := max(
+		1,
+		m.pageSize()-1,
+	)
 	lines := m.wrappedPreview(width)
-	start := min(m.offset, max(0, len(lines)-size))
-	return append([]string{m.theme.dim.Render(position(start, len(lines)))},
-		lines[start:min(start+size, len(lines))]...)
+	start := min(
+		m.offset,
+		max(
+			0,
+			len(lines)-size,
+		),
+	)
+	return append(
+		[]string{
+			m.theme.dim.Render(
+				position(
+					start,
+					len(lines),
+				),
+			),
+		},
+		lines[start:min(
+			start+size,
+			len(lines),
+		)]...,
+	)
 }
 
 func (m *model) mountRows(width int) []string {
 	if len(m.mounts) == 0 {
 		return []string{"No managed mounts."}
 	}
-	size := max(1, m.pageSize()-1)
-	start := windowStart(m.cursor, size)
-	rows := []string{m.theme.dim.Render(position(m.cursor, len(m.mounts)))}
-	for index := start; index < min(len(m.mounts), start+size); index++ {
+
+	size := max(
+		1,
+		m.pageSize()-1,
+	)
+	start := windowStart(
+		m.cursor,
+		size,
+	)
+	rows := []string{
+		m.theme.dim.Render(
+			position(
+				m.cursor,
+				len(m.mounts),
+			),
+		),
+	}
+
+	for index := start; index < min(
+		len(m.mounts),
+		start+size,
+	); index++ {
 		item := m.mounts[index]
 		access := "rw"
+
 		if item.ReadOnly {
 			access = "ro"
 		}
-		label := fmt.Sprintf("[%s · %s] %q", access, item.State, item.Target)
-		rows = append(rows, m.theme.item(label, index == m.cursor, width))
+
+		label := fmt.Sprintf(
+			"[%s · %s] %q",
+			access,
+			item.State,
+			item.Target,
+		)
+		rows = append(
+			rows,
+			m.theme.item(
+				label,
+				index == m.cursor,
+				width,
+			),
+		)
 	}
+
 	return rows
 }
 
-func (m *model) mountDetails(item mount.Active, width int) []string {
-	rows := wrapRows(fmt.Sprintf("Target  %q\nMount ID  %d\nState  %s\nRead-only  %t",
-		item.Target, item.ID, item.State, item.ReadOnly), width)
+func (m *model) mountDetails(
+	item mount.Active,
+	width int,
+) []string {
+	rows := wrapRows(
+		fmt.Sprintf(
+			"Target  %q\nMount ID  %d\nState  %s\nRead-only  %t",
+			item.Target,
+			item.ID,
+			item.State,
+			item.ReadOnly,
+		),
+		width,
+	)
+
 	if item.Config != nil {
-		rows = append(rows, "")
-		rows = append(rows, wrapRows(describe(*item.Config), width)...)
+		rows = append(
+			rows,
+			"",
+		)
+		rows = append(
+			rows,
+			wrapRows(
+				describe(*item.Config),
+				width,
+			)...,
+		)
 	}
+
 	if item.ProjectionStale {
-		rows = append(rows, m.theme.warning.Render("Projection refresh failed."))
+		rows = append(
+			rows,
+			m.theme.warning.Render("Projection refresh failed."),
+		)
 	}
+
 	return rows
 }
 
 func (m *model) reviewRows(width int) []string {
-	rows := wrapRows(describe(m.config), width)
-	size := max(0, m.pageSize()-1)
-	start := min(m.offset, max(0, len(rows)-size))
-	return append(rows[start:min(len(rows), start+size)], m.theme.selected.Render("[ Mount ]"))
+	rows := wrapRows(
+		describe(m.config),
+		width,
+	)
+	size := max(
+		0,
+		m.pageSize()-1,
+	)
+	start := min(
+		m.offset,
+		max(
+			0,
+			len(rows)-size,
+		),
+	)
+	return append(
+		rows[start:min(
+			len(rows),
+			start+size,
+		)],
+		m.theme.selected.Render("[ Mount ]"),
+	)
 }
 
 func (m *model) inspectRows(width int) []string {
-	return m.scrolled(m.mountDetails(m.selected, width))
+	return m.scrolled(
+		m.mountDetails(
+			m.selected,
+			width,
+		),
+	)
 }
 
 func (m *model) scrolled(rows []string) []string {
-	start := min(m.offset, max(0, len(rows)-m.pageSize()))
+	start := min(
+		m.offset,
+		max(
+			0,
+			len(rows)-m.pageSize(),
+		),
+	)
 	return rows[start:]
 }
 
-func wrapRows(value string, width int) []string {
-	return strings.Split(ansi.Hardwrap(value, width, false), "\n")
+func wrapRows(
+	value string,
+	width int,
+) []string {
+	return strings.Split(
+		ansi.Hardwrap(
+			value,
+			width,
+			false,
+		),
+		"\n",
+	)
 }

@@ -32,29 +32,59 @@ import (
 type Table struct{}
 
 func (Table) List(ctx context.Context) ([]mount.Active, error) {
-	entries, err := native.GetMounts(func(info *native.Info) (skip, stop bool) {
-		return info.FSType != "fuse."+mount.FilesystemName || info.Source != mount.FilesystemName, false
-	})
+	entries, err := native.GetMounts(
+		func(info *native.Info) (skip, stop bool) {
+			return info.FSType != "fuse."+mount.FilesystemName ||
+				info.Source != mount.FilesystemName, false
+		},
+	)
+
 	if err != nil {
 		return nil, err
 	}
 
-	active := make([]mount.Active, 0, len(entries))
+	active := make(
+		[]mount.Active,
+		0,
+		len(entries),
+	)
+
 	for _, entry := range entries {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+
 		state := "mounted"
-		if _, err := os.Stat(entry.Mountpoint); errors.Is(err, syscall.ENOTCONN) {
+
+		if _, err := os.Stat(entry.Mountpoint); errors.Is(
+			err,
+			syscall.ENOTCONN,
+		) {
 			state = "disconnected"
 		}
-		active = append(active, mount.Active{
-			ID: entry.ID, Target: entry.Mountpoint, State: state,
-			ReadOnly: strings.Contains(","+entry.Options+",", ",ro,"),
-		})
+
+		active = append(
+			active,
+			mount.Active{
+				ID:     entry.ID,
+				Target: entry.Mountpoint,
+				State:  state,
+				ReadOnly: strings.Contains(
+					","+entry.Options+",",
+					",ro,",
+				),
+			},
+		)
 	}
-	sort.Slice(active, func(i, j int) bool {
-		return active[i].Target < active[j].Target
-	})
+
+	sort.Slice(
+		active,
+		func(
+			i,
+			j int,
+		) bool {
+			return active[i].Target < active[j].Target
+		},
+	)
 	return active, nil
 }

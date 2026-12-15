@@ -28,79 +28,165 @@ import (
 
 const profileSaveArgs = 3
 
-func newProfileCommand(commands inbound.ProfileCommands, queries inbound.ProfileQueries) *cobra.Command {
-	group := &cobra.Command{Use: profileCommandName, Short: "Manage reusable mount configurations", Args: noArgs}
+func newProfileCommand(
+	commands inbound.ProfileCommands,
+	queries inbound.ProfileQueries,
+) *cobra.Command {
+	group := &cobra.Command{
+		Use:   profileCommandName,
+		Short: "Manage reusable mount configurations",
+		Args:  noArgs,
+	}
 	var config mount.Config
 	save := &cobra.Command{
-		Use: "save NAME SOURCE TARGET", Short: "Save a mount configuration", Args: exactArgs(profileSaveArgs),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Use:   "save NAME SOURCE TARGET",
+		Short: "Save a mount configuration",
+		Args:  exactArgs(profileSaveArgs),
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
 			if err := mount.ValidateProfileName(args[0]); err != nil {
 				return &UsageError{cause: err}
 			}
-			if err := validateProjectionFlags(cmd, config.Projection); err != nil {
+
+			if err := validateProjectionFlags(
+				cmd,
+				config.Projection,
+			); err != nil {
 				return err
 			}
+
 			config.Source, config.Target = args[1], args[2]
 			return profileError(
 				"could not save mount profile",
-				commands.Save(cmd.Context(), mount.Profile{Name: args[0], Config: config}),
+				commands.Save(
+					cmd.Context(),
+					mount.Profile{Name: args[0], Config: config},
+				),
 			)
 		},
 	}
-	addProjectionFlags(save, &config.Projection)
-	save.Flags().BoolVar(&config.ReadOnly, readOnlyFlag, false, readOnlyFlagHelp)
+	addProjectionFlags(
+		save,
+		&config.Projection,
+	)
+	save.Flags().BoolVar(
+		&config.ReadOnly,
+		readOnlyFlag,
+		false,
+		readOnlyFlagHelp,
+	)
 
 	var structured bool
 	list := &cobra.Command{
-		Use: listCommandName, Short: "List saved configurations", Args: noArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		Use:   listCommandName,
+		Short: "List saved configurations",
+		Args:  noArgs,
+		RunE: func(
+			cmd *cobra.Command,
+			_ []string,
+		) error {
 			profiles, err := queries.List(cmd.Context())
+
 			if err != nil {
-				return profileError("could not list mount profiles", err)
+				return profileError(
+					"could not list mount profiles",
+					err,
+				)
 			}
+
 			if structured {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(profiles)
 			}
+
 			for _, name := range profiles {
-				if _, err := fmt.Fprintln(cmd.OutOrStdout(), name); err != nil {
+				if _, err := fmt.Fprintln(
+					cmd.OutOrStdout(),
+					name,
+				); err != nil {
 					return err
 				}
 			}
+
 			return nil
 		},
 	}
-	list.Flags().BoolVar(&structured, jsonFlag, false, jsonFlagHelp)
+	list.Flags().BoolVar(
+		&structured,
+		jsonFlag,
+		false,
+		jsonFlagHelp,
+	)
 	show := &cobra.Command{
-		Use: "show NAME", Short: "Show a saved mount configuration as JSON", Args: exactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Use:   "show NAME",
+		Short: "Show a saved mount configuration as JSON",
+		Args:  exactArgs(1),
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
 			if err := mount.ValidateProfileName(args[0]); err != nil {
 				return &UsageError{cause: err}
 			}
-			profile, err := queries.Get(cmd.Context(), args[0])
+
+			profile, err := queries.Get(
+				cmd.Context(),
+				args[0],
+			)
+
 			if err != nil {
-				return profileError(readProfileError, err)
+				return profileError(
+					readProfileError,
+					err,
+				)
 			}
+
 			output := json.NewEncoder(cmd.OutOrStdout())
-			output.SetIndent("", "  ")
+			output.SetIndent(
+				"",
+				"  ",
+			)
 			return output.Encode(profile)
 		},
 	}
 	remove := &cobra.Command{
-		Use: "delete NAME", Short: "Delete a saved mount configuration", Args: exactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Use:   "delete NAME",
+		Short: "Delete a saved mount configuration",
+		Args:  exactArgs(1),
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
 			if err := mount.ValidateProfileName(args[0]); err != nil {
 				return &UsageError{cause: err}
 			}
-			return profileError("could not delete mount profile", commands.Delete(cmd.Context(), args[0]))
+
+			return profileError(
+				"could not delete mount profile",
+				commands.Delete(
+					cmd.Context(),
+					args[0],
+				),
+			)
 		},
 	}
-	group.AddCommand(save, list, show, remove)
+	group.AddCommand(
+		save,
+		list,
+		show,
+		remove,
+	)
 	return group
 }
 
-func profileError(message string, err error) error {
+func profileError(
+	message string,
+	err error,
+) error {
 	if err != nil {
 		return &CommandError{Message: message, Cause: err}
 	}
+
 	return nil
 }

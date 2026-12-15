@@ -19,5 +19,8 @@ package outbound
 import "context"
 
 type DirectoryDiscovery interface {
-	Directories(ctx context.Context, source string) ([]string, error)
+	Directories(
+		ctx context.Context,
+		source string,
+	) ([]string, error)
 }

@@ -94,7 +94,11 @@ const (
 	manageMenuIndex       = 2
 )
 
-func Run(services Services, input io.Reader, output io.Writer) error {
+func Run(
+	services Services,
+	input io.Reader,
+	output io.Writer,
+) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	m := &model{
@@ -108,8 +112,12 @@ func Run(services Services, input io.Reader, output io.Writer) error {
 	m.drafts[0], m.drafts[1] = newForm(false), newForm(true)
 	m.form = &m.drafts[0]
 	m.resizeInputs()
-	_, err := tea.NewProgram(m,
-		tea.WithInput(input), tea.WithOutput(output), tea.WithAltScreen()).
+	_, err := tea.NewProgram(
+		m,
+		tea.WithInput(input),
+		tea.WithOutput(output),
+		tea.WithAltScreen(),
+	).
 		Run()
 	return err
 }
@@ -128,13 +136,16 @@ func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.applyResult(message)
 	case tea.KeyMsg:
 		key := message.String()
+
 		if key == "ctrl+c" || (m.sidebar && !m.busy && key == "q") {
 			return m, tea.Quit
 		}
+
 		if !m.busy {
 			return m, m.key(message)
 		}
 	}
+
 	return m, nil
 }
 
@@ -142,17 +153,26 @@ func (m *model) applyResult(message result) {
 	m.busy = false
 	m.status = message.status
 	m.statusError = message.err != nil
+
 	if message.err == nil {
 		if message.screen == manage && m.cursor >= len(message.mounts) {
-			m.cursor = max(0, len(message.mounts)-1)
+			m.cursor = max(
+				0,
+				len(message.mounts)-1,
+			)
 		}
-		m.screen, m.mounts, m.lines, m.offset = message.screen, message.mounts, message.lines, 0
+
+		m.screen, m.mounts, m.lines, m.offset = message.screen,
+			message.mounts, message.lines, 0
+
 		if message.config != nil {
 			m.config = *message.config
 		}
+
 		if message.picker != nil {
 			m.picker = *message.picker
 		}
+
 		if message.selected != nil {
 			m.selected = *message.selected
 		}
@@ -161,18 +181,22 @@ func (m *model) applyResult(message result) {
 
 func (m *model) key(key tea.KeyMsg) tea.Cmd {
 	name := key.String()
+
 	if m.sidebar {
 		return m.sidebarKey(name)
 	}
+
 	if m.screen == editor && m.form.editing {
 		return m.edit(key)
 	}
+
 	if m.screen == editor || m.screen == manage {
 		if name == keyLeft || name == keyEscape {
 			m.sidebar = true
 			return nil
 		}
 	}
+
 	if name == keyEscape {
 		switch m.screen {
 		case pickDirectory:
@@ -182,9 +206,11 @@ func (m *model) key(key tea.KeyMsg) tea.Cmd {
 		case inspect, confirmUnmount:
 			m.screen = manage
 		}
+
 		m.status = ""
 		return nil
 	}
+
 	switch m.screen {
 	case editor:
 		return m.edit(key)
@@ -194,6 +220,7 @@ func (m *model) key(key tea.KeyMsg) tea.Cmd {
 		if key.String() == keyEnter {
 			return m.startMount()
 		}
+
 		m.scroll(key.String())
 	case preview, inspect:
 		m.scroll(key.String())
@@ -204,52 +231,101 @@ func (m *model) key(key tea.KeyMsg) tea.Cmd {
 			return m.unmount()
 		}
 	}
+
 	return nil
 }
 
 func (m *model) scroll(key string) {
-	width := max(1, m.contentWidth()-frameColumns)
+	width := max(
+		1,
+		m.contentWidth()-frameColumns,
+	)
 	var limit int
+
 	switch m.screen {
 	case preview:
-		limit = len(m.wrappedPreview(width)) - max(1, m.pageSize()-1)
+		limit = len(m.wrappedPreview(width)) - max(
+			1,
+			m.pageSize()-1,
+		)
 	case inspect:
-		limit = len(m.mountDetails(m.selected, width)) - m.pageSize()
+		limit = len(
+			m.mountDetails(
+				m.selected,
+				width,
+			),
+		) - m.pageSize()
 	case review:
-		limit = len(wrapRows(describe(m.config), width)) - max(0, m.pageSize()-1)
+		limit = len(
+			wrapRows(
+				describe(m.config),
+				width,
+			),
+		) - max(
+			0,
+			m.pageSize()-1,
+		)
 	}
-	limit = max(0, limit)
-	m.offset = min(limit, m.offset)
+
+	limit = max(
+		0,
+		limit,
+	)
+	m.offset = min(
+		limit,
+		m.offset,
+	)
+
 	switch key {
 	case "up", "k":
-		m.offset = max(0, min(limit, m.offset)-1)
+		m.offset = max(
+			0,
+			min(
+				limit,
+				m.offset,
+			)-1,
+		)
 	case keyDown, "j":
-		m.offset = min(limit, m.offset+1)
+		m.offset = min(
+			limit,
+			m.offset+1,
+		)
 	}
 }
 
 func (m *model) sidebarKey(key string) tea.Cmd {
 	page := m.page
+
 	switch key {
 	case keyRight, keyEnter:
 		m.sidebar = false
 	case "up", "k":
-		page = max(0, page-1)
+		page = max(
+			0,
+			page-1,
+		)
 	case keyDown, "j":
-		page = min(manageMenuIndex, page+1)
+		page = min(
+			manageMenuIndex,
+			page+1,
+		)
 	}
+
 	if page == m.page {
 		return nil
 	}
+
 	m.page = page
 	m.visit++
 	m.loadingMounts = false
 	m.status, m.statusError = "", false
 	m.offset = 0
+
 	if page == manageMenuIndex {
 		m.screen = manage
 		return m.refresh()
 	}
+
 	m.screen = editor
 	m.form = &m.drafts[page]
 	m.resizeInputs()

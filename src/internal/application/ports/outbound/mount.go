@@ -37,7 +37,10 @@ type MountSession interface {
 }
 
 type MountLauncher interface {
-	Start(ctx context.Context, config mount.Config) error
+	Start(
+		ctx context.Context,
+		config mount.Config,
+	) error
 }
 
 type MountTable interface {
@@ -45,11 +48,23 @@ type MountTable interface {
 }
 
 type Unmounter interface {
-	Unmount(ctx context.Context, active mount.Active) error
+	Unmount(
+		ctx context.Context,
+		active mount.Active,
+	) error
 }
 
 type MountControl interface {
-	Config(ctx context.Context, active mount.Active) (mount.Config, error)
-	Reload(ctx context.Context, active mount.Active) error
-	Stale(ctx context.Context, active mount.Active) bool
+	Config(
+		ctx context.Context,
+		active mount.Active,
+	) (mount.Config, error)
+	Reload(
+		ctx context.Context,
+		active mount.Active,
+	) error
+	Stale(
+		ctx context.Context,
+		active mount.Active,
+	) bool
 }

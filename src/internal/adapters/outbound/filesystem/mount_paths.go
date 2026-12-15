@@ -30,53 +30,87 @@ type MountPaths struct{}
 
 func (MountPaths) ValidateMountPaths(config mount.Config) (mount.Config, error) {
 	source, err := absoluteDirectory(config.Source)
+
 	if err != nil {
 		return mount.Config{}, mount.PathError("source must be an accessible directory")
 	}
+
 	target, err := absoluteDirectory(config.Target)
+
 	if err != nil {
-		return mount.Config{}, mount.PathError("mount point must be an accessible directory")
+		return mount.Config{}, mount.PathError(
+			"mount point must be an accessible directory",
+		)
 	}
-	if contains(source, target) || contains(target, source) {
+
+	if contains(
+		source,
+		target,
+	) || contains(
+		target,
+		source,
+	) {
 		return mount.Config{}, mount.PathError("source and mount point must be disjoint")
 	}
-	// #nosec G304 -- The user-selected mount point is canonicalized and verified as a directory above.
+
+	// #nosec G304 -- The canonical mount point is verified as a directory above.
 	dir, err := os.Open(target)
+
 	if err != nil {
 		return mount.Config{}, mount.PathError("cannot open mount point")
 	}
+
 	_, readErr := dir.Readdirnames(1)
 	closeErr := dir.Close()
+
 	if readErr != io.EOF {
 		return mount.Config{}, mount.PathError("mount point must be empty")
 	}
+
 	if closeErr != nil {
 		return mount.Config{}, mount.PathError("cannot close mount point")
 	}
+
 	config.Source, config.Target = source, target
 	return config, nil
 }
 
 func absoluteDirectory(path string) (string, error) {
 	path, err := filepath.Abs(path)
+
 	if err != nil {
 		return "", err
 	}
+
 	path, err = filepath.EvalSymlinks(path)
+
 	if err != nil {
 		return "", err
 	}
+
 	info, err := os.Stat(path)
+
 	if err != nil {
 		return "", err
 	}
+
 	if !info.IsDir() {
 		return "", errors.New("path is not a directory")
 	}
+
 	return path, nil
 }
 
-func contains(parent, path string) bool {
-	relative, err := filepath.Rel(parent, path)
-	return err == nil && relative != ".." && !strings.HasPrefix(relative, "../")
+func contains(
+	parent,
+	path string,
+) bool {
+	relative, err := filepath.Rel(
+		parent,
+		path,
+	)
+	return err == nil && relative != ".." && !strings.HasPrefix(
+		relative,
+		"../",
+	)
 }

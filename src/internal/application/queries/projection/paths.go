@@ -30,15 +30,28 @@ func (h Handler) Resolve(
 	options projection.Options,
 	virtualPath string,
 ) (string, error) {
-	tree, err := h.Preview(ctx, source, options)
+	tree, err := h.Preview(
+		ctx,
+		source,
+		options,
+	)
+
 	if err != nil {
 		return "", err
 	}
+
 	relative, err := tree.Resolve(virtualPath)
+
 	if err != nil {
 		return "", err
 	}
-	return filepath.Abs(filepath.Join(source, relative))
+
+	return filepath.Abs(
+		filepath.Join(
+			source,
+			relative,
+		),
+	)
 }
 
 func (h Handler) Find(
@@ -50,13 +63,26 @@ func (h Handler) Find(
 	if directory == "" {
 		return nil, errors.New("directory name is required")
 	}
-	tree, err := h.Preview(ctx, source, options)
+
+	tree, err := h.Preview(
+		ctx,
+		source,
+		options,
+	)
+
 	if err != nil {
 		return nil, err
 	}
+
 	return tree.Find(directory), nil
 }
 
-func (h Handler) Discover(ctx context.Context, source string) ([]string, error) {
-	return h.Discovery.Directories(ctx, source)
+func (h Handler) Discover(
+	ctx context.Context,
+	source string,
+) ([]string, error) {
+	return h.Discovery.Directories(
+		ctx,
+		source,
+	)
 }

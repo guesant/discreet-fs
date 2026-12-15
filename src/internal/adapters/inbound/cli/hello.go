@@ -29,8 +29,14 @@ func newHelloCommand(query inbound.HelloQuery) *cobra.Command {
 		Use:   "hello",
 		Short: "Print the DiscreetFS greeting",
 		Args:  noArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			_, err := fmt.Fprintln(cmd.OutOrStdout(), query.Hello())
+		RunE: func(
+			cmd *cobra.Command,
+			_ []string,
+		) error {
+			_, err := fmt.Fprintln(
+				cmd.OutOrStdout(),
+				query.Hello(),
+			)
 			return err
 		},
 	}

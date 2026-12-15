@@ -151,9 +151,43 @@ and the repository's REUSE metadata without editing files. The
 | `moon run discreetfs:fix` | Format, apply lint fixes, format again and validate. |
 | `moon run discreetfs:security-check` | Scan the module for known vulnerabilities using the Go vulnerability database. |
 
+The format and lint tasks also cover repository Shell scripts. The format
+tasks use the Mise-pinned `shfmt` and the two-space style in `.editorconfig`.
+The lint tasks run ShellCheck with all optional checks enabled. Use
+`moon run discreetfs:shell-format-check`, `discreetfs:shell-format-fix` or
+`discreetfs:shell-lint` to work on Shell scripts alone.
+
+Renovate tracks Go modules and the Go toolchain, Mise tools and their lockfile,
+GitHub Actions commit SHAs, runner versions, and the Ubuntu release used by
+Lima. The bootstrap scripts keep the Lima, Mise, and Moon release tags next
+to their artifact SHA-256 values. Their download URLs are derived from the
+tags. Renovate offers a release only when GitHub provides a SHA-256 for the
+exact archive used by the bootstrap. Review the tag and checksum together in
+each update.
+
+APT packages follow their Ubuntu release channels. The actual image revision
+behind a hosted GitHub runner label is managed by GitHub. For an Ubuntu guest
+update, verify that the pinned Lima release provides the proposed template.
+
 GolangCI-Lint runs gofumpt, goimports and golines in that order. Imports are
-grouped into standard, external and project packages. Golines targets 120
-columns and preserves comments and struct tags. Format and lint each use one
+grouped into standard, external and project packages. Golines targets 100 columns and preserves comments and struct tags. Both Golines
+and `lll` count a tab as eight columns. `lll` reports residual long lines for
+manual correction, including comments, directives, imports and indivisible
+literals.
+
+The repository formatter places each argument or value parameter on its own
+line in lists of two or more. Multiline comma-separated lists end with a
+trailing comma and their own closing-delimiter line. Grouped declarations
+follow Go grammar. A single bracketed operand without a comma can be indexing
+or generic instantiation. For a multiline generic instantiation, include a
+trailing comma to make its intent explicit.
+
+Control statements are separated from adjacent statements, including
+assignments followed by error checks. The formatter restores this separation
+after the native tools normalize whitespace. Formatting around explicit
+line directives can require manual changes to preserve source mappings.
+The function-length linter allows 160 physical lines for the expanded layout
+and retains its 50-statement limit. Format and lint each use one
 configuration under `.config/golangci/` for both checking and fixing.
 The lint policy is adapted from maratori's Golden Config. Both scopes exclude
 vendored files, build and cache directories, and Go files with the standard

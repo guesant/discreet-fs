@@ -39,8 +39,18 @@ import (
 
 const usageExitCode = 2
 
-func Execute(args []string, input io.Reader, output, diagnostics io.Writer) int {
-	logger := slog.New(slog.NewTextHandler(diagnostics, nil))
+func Execute(
+	args []string,
+	input io.Reader,
+	output,
+	diagnostics io.Writer,
+) int {
+	logger := slog.New(
+		slog.NewTextHandler(
+			diagnostics,
+			nil,
+		),
+	)
 	query := queries.HelloHandler{}
 	preview := projectionquery.Handler{Discovery: filesystem.Discovery{}}
 	validator := mountquery.Validation{Paths: filesystem.MountPaths{}, Projection: preview}
@@ -50,62 +60,82 @@ func Execute(args []string, input io.Reader, output, diagnostics io.Writer) int 
 		Session:    fusefs.Session{},
 		Launcher:   process.Launcher{},
 	}
+
 	if len(args) == 1 && args[0] == process.WorkerArgument {
-		return runWorker(server, input, output)
+		return runWorker(
+			server,
+			input,
+			output,
+		)
 	}
+
 	control := mountinfo.Control{}
 	active := mountquery.Active{Table: mountinfo.Table{}, Control: control}
 	reload := mountcommand.Reload{Queries: active, Control: control}
 	stopper := mountcommand.Stop{Queries: active, Unmounter: mountinfo.Unmounter{}}
 	profiles := config.Profiles{}
-	command := cli.New(cli.Services{
-		Hello:    query,
-		Preview:  preview,
-		Paths:    preview,
-		Validate: validator,
-		Start:    server,
-		Active:   active,
-		Stop:     stopper,
-		Reload:   reload,
-		Profiles: profilequery.Queries{
-			Store: profiles,
-		},
-		ProfileCommands: profilecommand.Commands{Store: profiles},
-	}, func(input io.Reader, output io.Writer) error {
-		return tui.Run(
-			tui.Services{
-				Preview:  preview,
-				Paths:    preview,
-				Validate: validator,
-				Reload:   reload,
-				Start:    server,
-				Active:   active,
-				Stop:     stopper,
+	command := cli.New(
+		cli.Services{
+			Hello:    query,
+			Preview:  preview,
+			Paths:    preview,
+			Validate: validator,
+			Start:    server,
+			Active:   active,
+			Stop:     stopper,
+			Reload:   reload,
+			Profiles: profilequery.Queries{
+				Store: profiles,
 			},
-			input,
-			output,
-		)
-	})
+			ProfileCommands: profilecommand.Commands{Store: profiles},
+		},
+		func(
+			input io.Reader,
+			output io.Writer,
+		) error {
+			return tui.Run(
+				tui.Services{
+					Preview:  preview,
+					Paths:    preview,
+					Validate: validator,
+					Reload:   reload,
+					Start:    server,
+					Active:   active,
+					Stop:     stopper,
+				},
+				input,
+				output,
+			)
+		},
+	)
 	command.SetArgs(args)
 	command.SetIn(input)
 	command.SetOut(output)
 	command.SetErr(diagnostics)
 
 	err := command.Execute()
+
 	if err == nil {
 		return 0
 	}
+
 	if usage, ok := errors.AsType[*cli.UsageError](err); ok {
-		if _, err := fmt.Fprintln(diagnostics, usage); err != nil {
+		if _, err := fmt.Fprintln(
+			diagnostics,
+			usage,
+		); err != nil {
 			return 1
 		}
+
 		return usageExitCode
 	}
+
 	// Adapter errors can contain local paths. Report a fixed message at this boundary.
 	if failure, ok := errors.AsType[*cli.CommandError](err); ok {
 		logger.Error(failure.Message)
 		return 1
 	}
+
 	logger.Error("terminal command failed")
 	return 1
 }

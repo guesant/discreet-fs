@@ -31,23 +31,48 @@ func newValidateCommand(validator inbound.MountValidator) *cobra.Command {
 		Use:   "validate SOURCE TARGET",
 		Short: "Validate and print mount configuration without mounting",
 		Args:  exactArgs(sourceTargetArgs),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateProjectionFlags(cmd, config.Projection); err != nil {
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
+			if err := validateProjectionFlags(
+				cmd,
+				config.Projection,
+			); err != nil {
 				return err
 			}
+
 			config.Source, config.Target = args[0], args[1]
+
 			if _, err := config.Validated(); err != nil {
 				return &UsageError{cause: err}
 			}
-			validated, err := validator.Validate(cmd.Context(), config)
+
+			validated, err := validator.Validate(
+				cmd.Context(),
+				config,
+			)
+
 			if err != nil {
-				return mountError("could not validate mount configuration", err)
+				return mountError(
+					"could not validate mount configuration",
+					err,
+				)
 			}
+
 			validated.Mode = ""
 			return json.NewEncoder(cmd.OutOrStdout()).Encode(validated)
 		},
 	}
-	addProjectionFlags(cmd, &config.Projection)
-	cmd.Flags().BoolVar(&config.ReadOnly, readOnlyFlag, false, "Check configuration for a read-only mount")
+	addProjectionFlags(
+		cmd,
+		&config.Projection,
+	)
+	cmd.Flags().BoolVar(
+		&config.ReadOnly,
+		readOnlyFlag,
+		false,
+		"Check configuration for a read-only mount",
+	)
 	return cmd
 }

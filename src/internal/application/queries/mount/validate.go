@@ -29,21 +29,33 @@ type Validation struct {
 	Projection inbound.ProjectionPreview
 }
 
-func (v Validation) Validate(ctx context.Context, config mount.Config) (mount.Config, error) {
+func (v Validation) Validate(
+	ctx context.Context,
+	config mount.Config,
+) (mount.Config, error) {
 	config, err := v.PathsOnly(config)
+
 	if err != nil {
 		return mount.Config{}, err
 	}
-	if _, err := v.Projection.Preview(ctx, config.Source, config.Projection); err != nil {
+
+	if _, err := v.Projection.Preview(
+		ctx,
+		config.Source,
+		config.Projection,
+	); err != nil {
 		return mount.Config{}, err
 	}
+
 	return config, nil
 }
 
 func (v Validation) PathsOnly(config mount.Config) (mount.Config, error) {
 	config, err := config.Validated()
+
 	if err != nil {
 		return mount.Config{}, err
 	}
+
 	return v.Paths.ValidateMountPaths(config)
 }

@@ -33,92 +33,204 @@ import (
 
 const sourceTargetArgs = 2
 
-func newMountCommand(server inbound.MountStarter, profiles inbound.ProfileQueries) *cobra.Command {
+func newMountCommand(
+	server inbound.MountStarter,
+	profiles inbound.ProfileQueries,
+) *cobra.Command {
 	var config mount.Config
 	var foreground, background bool
 	var profileName string
 	cmd := &cobra.Command{
 		Use:   "mount [SOURCE TARGET]",
 		Short: "Mount a directory projection",
-		Args: func(cmd *cobra.Command, args []string) error {
+		Args: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
 			if cmd.Flags().Changed(profileCommandName) {
-				return noArgs(cmd, args)
+				return noArgs(
+					cmd,
+					args,
+				)
 			}
-			return exactArgs(sourceTargetArgs)(cmd, args)
+
+			return exactArgs(sourceTargetArgs)(
+				cmd,
+				args,
+			)
 		},
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
 			if foreground == background {
 				return &UsageError{
-					cause: errors.New("select exactly one of --foreground and --background"),
+					cause: errors.New(
+						"select exactly one of " +
+							"--foreground and --background",
+					),
 				}
 			}
+
 			requested := config
+
 			if cmd.Flags().Changed(profileCommandName) {
-				saved, err := mountProfile(cmd, profiles, profileName)
+				saved, err := mountProfile(
+					cmd,
+					profiles,
+					profileName,
+				)
+
 				if err != nil {
 					return err
 				}
+
 				requested = saved
 			} else {
-				if err := validateProjectionFlags(cmd, requested.Projection); err != nil {
+				if err := validateProjectionFlags(
+					cmd,
+					requested.Projection,
+				); err != nil {
 					return err
 				}
+
 				requested.Source, requested.Target = args[0], args[1]
 			}
+
 			requested.Mode = mount.Foreground
+
 			if background {
 				requested.Mode = mount.Background
 			}
+
 			validated, err := requested.Validated()
+
 			if err != nil {
 				return &UsageError{cause: err}
 			}
-			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
+
+			ctx, stop := signal.NotifyContext(
+				cmd.Context(),
+				os.Interrupt,
+				syscall.SIGTERM,
+			)
 			defer stop()
-			if err := server.Start(ctx, validated, func() error {
-				_, err := fmt.Fprintln(cmd.OutOrStdout(), "Mount ready")
-				return err
-			}); err != nil {
-				return mountError("could not mount projection", err)
+
+			if err := server.Start(
+				ctx,
+				validated,
+				func() error {
+					_, err := fmt.Fprintln(
+						cmd.OutOrStdout(),
+						"Mount ready",
+					)
+					return err
+				},
+			); err != nil {
+				return mountError(
+					"could not mount projection",
+					err,
+				)
 			}
+
 			return nil
 		},
 	}
-	addProjectionFlags(cmd, &config.Projection)
-	cmd.Flags().StringVar(&profileName, profileCommandName, "", "Use a saved mount configuration")
-	cmd.Flags().BoolVar(&foreground, "foreground", false, "Serve the mount in this terminal")
-	cmd.Flags().BoolVar(&background, "background", false, "Serve the mount in an independent process")
-	cmd.Flags().BoolVar(&config.ReadOnly, readOnlyFlag, false, readOnlyFlagHelp)
+	addProjectionFlags(
+		cmd,
+		&config.Projection,
+	)
+	cmd.Flags().StringVar(
+		&profileName,
+		profileCommandName,
+		"",
+		"Use a saved mount configuration",
+	)
+	cmd.Flags().BoolVar(
+		&foreground,
+		"foreground",
+		false,
+		"Serve the mount in this terminal",
+	)
+	cmd.Flags().BoolVar(
+		&background,
+		"background",
+		false,
+		"Serve the mount in an independent process",
+	)
+	cmd.Flags().BoolVar(
+		&config.ReadOnly,
+		readOnlyFlag,
+		false,
+		readOnlyFlagHelp,
+	)
 	return cmd
 }
 
-func mountProfile(cmd *cobra.Command, profiles inbound.ProfileQueries, name string) (mount.Config, error) {
+func mountProfile(
+	cmd *cobra.Command,
+	profiles inbound.ProfileQueries,
+	name string,
+) (mount.Config, error) {
 	if err := mount.ValidateProfileName(name); err != nil {
 		return mount.Config{}, &UsageError{cause: err}
 	}
-	for _, flag := range []string{strategyFlag, readOnlyFlag, compactNameFlag, expandedNameFlag} {
+
+	for _, flag := range []string{
+		strategyFlag,
+		readOnlyFlag,
+		compactNameFlag,
+		expandedNameFlag,
+	} {
 		if cmd.Flags().Changed(flag) {
 			return mount.Config{}, &UsageError{
-				cause: fmt.Errorf("--%s cannot be combined with --profile", flag),
+				cause: fmt.Errorf(
+					"--%s cannot be combined with --profile",
+					flag,
+				),
 			}
 		}
 	}
-	saved, err := profiles.Get(cmd.Context(), name)
-	return saved.Config, profileError(readProfileError, err)
+
+	saved, err := profiles.Get(
+		cmd.Context(),
+		name,
+	)
+	return saved.Config, profileError(
+		readProfileError,
+		err,
+	)
 }
 
-func mountError(message string, err error) error {
+func mountError(
+	message string,
+	err error,
+) error {
 	var pathError mount.PathError
 	var treeError projection.TreeError
+
 	switch {
-	case errors.As(err, &pathError):
+	case errors.As(
+		err,
+		&pathError,
+	):
 		message += ": " + pathError.Error()
-	case errors.As(err, &treeError):
+	case errors.As(
+		err,
+		&treeError,
+	):
 		message += ": " + treeError.Error()
-	case errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(
+		err,
+		context.DeadlineExceeded,
+	):
 		message += ": startup timed out"
-	case errors.Is(err, context.Canceled):
+	case errors.Is(
+		err,
+		context.Canceled,
+	):
 		message += ": canceled"
 	}
+
 	return &CommandError{Message: message, Cause: err}
 }

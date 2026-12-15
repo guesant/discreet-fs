@@ -23,19 +23,34 @@ import (
 
 type Discovery struct{}
 
-func (Discovery) Directories(ctx context.Context, source string) ([]string, error) {
+func (Discovery) Directories(
+	ctx context.Context,
+	source string,
+) ([]string, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+
 	entries, err := os.ReadDir(source)
+
 	if err != nil {
 		return nil, err
 	}
-	names := make([]string, 0, len(entries))
+
+	names := make(
+		[]string,
+		0,
+		len(entries),
+	)
+
 	for _, entry := range entries {
 		if entry.IsDir() {
-			names = append(names, entry.Name())
+			names = append(
+				names,
+				entry.Name(),
+			)
 		}
 	}
+
 	return names, nil
 }

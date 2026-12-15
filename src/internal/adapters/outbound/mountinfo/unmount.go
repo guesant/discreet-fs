@@ -28,19 +28,34 @@ import (
 
 type Unmounter struct{}
 
-func (Unmounter) Unmount(ctx context.Context, active mount.Active) error {
-	entries, err := native.GetMounts(func(info *native.Info) (skip, stop bool) {
-		return info.Mountpoint != active.Target, false
-	})
+func (Unmounter) Unmount(
+	ctx context.Context,
+	active mount.Active,
+) error {
+	entries, err := native.GetMounts(
+		func(info *native.Info) (skip, stop bool) {
+			return info.Mountpoint != active.Target, false
+		},
+	)
+
 	if err != nil {
 		return err
 	}
+
 	// Decline to unmount if the mount has changed or another filesystem
 	// obscures it since it was discovered.
 	if len(entries) != 1 || entries[0].ID != active.ID ||
-		entries[0].FSType != "fuse."+mount.FilesystemName || entries[0].Source != mount.FilesystemName {
+		entries[0].FSType != "fuse."+mount.FilesystemName ||
+		entries[0].Source != mount.FilesystemName {
 		return errors.New("managed mount changed or is covered")
 	}
+
 	// #nosec G204 -- The helper is fixed and the verified target follows the option terminator.
-	return exec.CommandContext(ctx, "fusermount3", "-u", "--", active.Target).Run()
+	return exec.CommandContext(
+		ctx,
+		"fusermount3",
+		"-u",
+		"--",
+		active.Target,
+	).Run()
 }

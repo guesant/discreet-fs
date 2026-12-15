@@ -26,34 +26,66 @@ func (n *Node) Resolve(relative string) (string, error) {
 	if path.IsAbs(relative) {
 		return "", errors.New("virtual path must be relative to the projection root")
 	}
-	segments := strings.Split(path.Clean(relative), "/")
+
+	segments := strings.Split(
+		path.Clean(relative),
+		"/",
+	)
 	current := n
+
 	for i, segment := range segments {
 		current = current.Child(segment)
+
 		if current == nil {
 			break
 		}
+
 		if current.Source != "" {
-			return path.Join(append([]string{current.Source}, segments[i+1:]...)...), nil
+			return path.Join(
+				append(
+					[]string{current.Source},
+					segments[i+1:]...,
+				)...,
+			), nil
 		}
 	}
+
 	return "", errors.New("virtual path has no matching source directory")
 }
 
 func (n *Node) Find(source string) []string {
 	paths := []string{}
-	n.find(source, "", &paths)
+	n.find(
+		source,
+		"",
+		&paths,
+	)
 	return paths
 }
 
-func (n *Node) find(source, prefix string, paths *[]string) {
+func (n *Node) find(
+	source,
+	prefix string,
+	paths *[]string,
+) {
 	for _, child := range n.Children {
-		virtual := path.Join(prefix, child.Name)
+		virtual := path.Join(
+			prefix,
+			child.Name,
+		)
+
 		switch child.Source {
 		case source:
-			*paths = append(*paths, virtual)
+			*paths = append(
+				*paths,
+				virtual,
+			)
 		case "":
-			child.find(source, virtual, paths)
+			child.find(
+				source,
+				virtual,
+				paths,
+			)
 		}
 	}
 }

@@ -30,24 +30,45 @@ type Stop struct {
 	Unmounter outbound.Unmounter
 }
 
-func (s Stop) Unmount(ctx context.Context, target string) error {
-	active, err := s.Queries.Inspect(ctx, target)
+func (s Stop) Unmount(
+	ctx context.Context,
+	target string,
+) error {
+	active, err := s.Queries.Inspect(
+		ctx,
+		target,
+	)
+
 	if err != nil {
 		return err
 	}
-	return s.Unmounter.Unmount(ctx, active)
+
+	return s.Unmounter.Unmount(
+		ctx,
+		active,
+	)
 }
 
 func (s Stop) UnmountAll(ctx context.Context) error {
 	active, err := s.Queries.List(ctx)
+
 	if err != nil {
 		return err
 	}
+
 	var failures []error
+
 	for _, a := range slices.Backward(active) {
-		if err := s.Unmounter.Unmount(ctx, a); err != nil {
-			failures = append(failures, err)
+		if err := s.Unmounter.Unmount(
+			ctx,
+			a,
+		); err != nil {
+			failures = append(
+				failures,
+				err,
+			)
 		}
 	}
+
 	return errors.Join(failures...)
 }

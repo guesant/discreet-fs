@@ -204,7 +204,7 @@ Run development tasks inside the Lima guest as described in the README.
 Before submitting a pull request, run the relevant project checks:
 
 ```bash
-moon run discreetfs:check
+ZIZMOR_GITHUB_TOKEN="$(gh auth token)" moon run discreetfs:check
 moon run discreetfs:verify
 moon run discreetfs:build
 ```

@@ -32,20 +32,40 @@ import (
 func newListCommand(query inbound.MountQueries) *cobra.Command {
 	var structured bool
 	cmd := &cobra.Command{
-		Use: listCommandName, Short: "List active mounts", Args: noArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
+		Use:   listCommandName,
+		Short: "List active mounts",
+		Args:  noArgs,
+		RunE: func(
+			cmd *cobra.Command,
+			_ []string,
+		) error {
 			active, err := query.List(cmd.Context())
+
 			if err != nil {
 				return &CommandError{Message: "could not list mounts", Cause: err}
 			}
+
 			if structured {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(active)
 			}
+
 			const tabWidth, padding = 4, 2
-			out := tabwriter.NewWriter(cmd.OutOrStdout(), 0, tabWidth, padding, ' ', 0)
-			if _, err := fmt.Fprintln(out, "TARGET\tACCESS\tSTATE"); err != nil {
+			out := tabwriter.NewWriter(
+				cmd.OutOrStdout(),
+				0,
+				tabWidth,
+				padding,
+				' ',
+				0,
+			)
+
+			if _, err := fmt.Fprintln(
+				out,
+				"TARGET\tACCESS\tSTATE",
+			); err != nil {
 				return err
 			}
+
 			for _, item := range active {
 				if _, err := fmt.Fprintf(
 					out,
@@ -57,25 +77,45 @@ func newListCommand(query inbound.MountQueries) *cobra.Command {
 					return err
 				}
 			}
+
 			return out.Flush()
 		},
 	}
-	cmd.Flags().BoolVar(&structured, jsonFlag, false, jsonFlagHelp)
+	cmd.Flags().BoolVar(
+		&structured,
+		jsonFlag,
+		false,
+		jsonFlagHelp,
+	)
 	return cmd
 }
 
 func newInspectCommand(query inbound.MountQueries) *cobra.Command {
 	var structured bool
 	cmd := &cobra.Command{
-		Use: "inspect TARGET", Short: "Inspect a mounted projection", Args: exactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			active, err := query.Inspect(cmd.Context(), args[0])
+		Use:   "inspect TARGET",
+		Short: "Inspect a mounted projection",
+		Args:  exactArgs(1),
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
+			active, err := query.Inspect(
+				cmd.Context(),
+				args[0],
+			)
+
 			if err != nil {
-				return &CommandError{Message: "could not inspect managed mount", Cause: err}
+				return &CommandError{
+					Message: "could not inspect managed mount",
+					Cause:   err,
+				}
 			}
+
 			if structured {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(active)
 			}
+
 			_, err = fmt.Fprintf(
 				cmd.OutOrStdout(),
 				"Target: %q\nMount ID: %d\nAccess: %s\nState: %s\n",
@@ -84,51 +124,87 @@ func newInspectCommand(query inbound.MountQueries) *cobra.Command {
 				access(active),
 				active.State,
 			)
+
 			if err != nil || active.Config == nil {
 				return err
 			}
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Source: %q\nStrategy: %s\nExecution: %s\n",
-				active.Config.Source, active.Config.Projection.Strategy, active.Config.Mode)
+
+			_, err = fmt.Fprintf(
+				cmd.OutOrStdout(),
+				"Source: %q\nStrategy: %s\nExecution: %s\n",
+				active.Config.Source,
+				active.Config.Projection.Strategy,
+				active.Config.Mode,
+			)
+
 			if err == nil && active.ProjectionStale {
 				_, err = fmt.Fprintln(
 					cmd.OutOrStdout(),
-					"Projection refresh failed. Showing the last valid snapshot.",
+					"Projection refresh failed. "+
+						"Showing the last valid snapshot.",
 				)
 			}
+
 			return err
 		},
 	}
-	cmd.Flags().BoolVar(&structured, jsonFlag, false, jsonFlagHelp)
+	cmd.Flags().BoolVar(
+		&structured,
+		jsonFlag,
+		false,
+		jsonFlagHelp,
+	)
 	return cmd
 }
 
 func newUnmountCommand(stop inbound.MountStopper) *cobra.Command {
 	var all bool
 	cmd := &cobra.Command{
-		Use: "unmount [TARGET]", Short: "Unmount managed projections",
-		Args: func(_ *cobra.Command, args []string) error {
+		Use:   "unmount [TARGET]",
+		Short: "Unmount managed projections",
+		Args: func(
+			_ *cobra.Command,
+			args []string,
+		) error {
 			if (all && len(args) != 0) || (!all && len(args) != 1) {
-				return &UsageError{cause: errors.New("specify one mount point or --all")}
+				return &UsageError{
+					cause: errors.New("specify one mount point or --all"),
+				}
 			}
+
 			return nil
 		},
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
 			var err error
+
 			if all {
 				err = stop.UnmountAll(cmd.Context())
 			} else {
-				err = stop.Unmount(cmd.Context(), args[0])
+				err = stop.Unmount(
+					cmd.Context(),
+					args[0],
+				)
 			}
+
 			if err != nil {
 				return &CommandError{
 					Message: "could not unmount one or more managed mounts",
 					Cause:   err,
 				}
 			}
+
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&all, "all", false, "Unmount all managed projections")
+	cmd.Flags().BoolVar(
+		&all,
+		"all",
+		false,
+		"Unmount all managed projections",
+	)
 	return cmd
 }
 
@@ -136,16 +212,29 @@ func access(item mount.Active) string {
 	if item.ReadOnly {
 		return readOnlyFlag
 	}
+
 	return "read-write"
 }
 
 func newReloadCommand(command inbound.MountReloader) *cobra.Command {
 	return &cobra.Command{
-		Use: "reload TARGET", Short: "Refresh a mounted projection", Args: exactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := command.Reload(cmd.Context(), args[0]); err != nil {
-				return &CommandError{Message: "could not refresh mounted projection", Cause: err}
+		Use:   "reload TARGET",
+		Short: "Refresh a mounted projection",
+		Args:  exactArgs(1),
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
+			if err := command.Reload(
+				cmd.Context(),
+				args[0],
+			); err != nil {
+				return &CommandError{
+					Message: "could not refresh mounted projection",
+					Cause:   err,
+				}
 			}
+
 			return nil
 		},
 	}

@@ -1,5 +1,6 @@
 tasks = {
   lint-check = {
+    deps = ["~:shell-lint"]
     script = "bash .config/golangci/tasks.sh lint-check"
     inputs = [
       "**/*.go",

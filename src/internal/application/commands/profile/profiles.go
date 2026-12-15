@@ -28,31 +28,51 @@ type Commands struct {
 	Store outbound.ProfileStore
 }
 
-func (c Commands) Save(ctx context.Context, profile mount.Profile) error {
+func (c Commands) Save(
+	ctx context.Context,
+	profile mount.Profile,
+) error {
 	if err := mount.ValidateProfileName(profile.Name); err != nil {
 		return err
 	}
+
 	config, err := profile.Config.WithProjectionDefaults()
+
 	if err != nil {
 		return err
 	}
+
 	config.Source, err = filepath.Abs(config.Source)
+
 	if err != nil {
 		return err
 	}
+
 	config.Target, err = filepath.Abs(config.Target)
+
 	if err != nil {
 		return err
 	}
+
 	// Execution is selected explicitly at mount time.
 	config.Mode = ""
 	profile.Config = config
-	return c.Store.Save(ctx, profile)
+	return c.Store.Save(
+		ctx,
+		profile,
+	)
 }
 
-func (c Commands) Delete(ctx context.Context, name string) error {
+func (c Commands) Delete(
+	ctx context.Context,
+	name string,
+) error {
 	if err := mount.ValidateProfileName(name); err != nil {
 		return err
 	}
-	return c.Store.Delete(ctx, name)
+
+	return c.Store.Delete(
+		ctx,
+		name,
+	)
 }

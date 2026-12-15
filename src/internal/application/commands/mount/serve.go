@@ -33,12 +33,27 @@ type Handler struct {
 	Launcher   outbound.MountLauncher
 }
 
-func (h Handler) Serve(ctx context.Context, config mount.Config, ready func() error) error {
+func (h Handler) Serve(
+	ctx context.Context,
+	config mount.Config,
+	ready func() error,
+) error {
 	config, err := h.Validation.PathsOnly(config)
+
 	if err != nil {
 		return err
 	}
-	return h.Session.Serve(ctx, config, func(ctx context.Context) (*projection.Node, error) {
-		return h.Preview.Preview(ctx, config.Source, config.Projection)
-	}, ready)
+
+	return h.Session.Serve(
+		ctx,
+		config,
+		func(ctx context.Context) (*projection.Node, error) {
+			return h.Preview.Preview(
+				ctx,
+				config.Source,
+				config.Projection,
+			)
+		},
+		ready,
+	)
 }

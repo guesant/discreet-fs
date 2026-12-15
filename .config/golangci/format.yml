@@ -11,7 +11,7 @@ formatters:
     goimports:
       local-prefixes: [github.com/guesant/discreet-fs]
     golines:
-      max-len: 120
+      max-len: 100
       tab-len: 8
       shorten-comments: false
       reformat-tags: false

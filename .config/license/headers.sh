@@ -17,47 +17,51 @@
 
 set -euo pipefail
 
-main() {
+main() (
   local mode=${1:?Expected apply or check}
-  case $mode in
-    apply|check) ;;
-    *) printf 'Unknown license header command: %s\n' "$mode" >&2; exit 2 ;;
+  case ${mode} in
+    apply | check) ;;
+    *)
+      printf 'Unknown license header command: %s\n' "${mode}" >&2; exit 2
+      ;;
   esac
 
   local template=.config/license/gpl-header.txt
   local -a files=()
-  local path comment lines status git_output git_pid
-  exec {git_output}< <(git ls-files -z --cached --others --exclude-standard --deduplicate -- '*.go' '*.sh')
-  git_pid=$!
-  # Read paths directly from Git so spaces and other special characters are preserved.
-  while IFS= read -r -d '' path; do
-    if [[ -f $path && ! -L $path ]]; then
-      files+=("$path")
-    fi
-  done <&"$git_output"
-  exec {git_output}<&-
-  wait "$git_pid"
+  local path comment lines status
+  manifest=
 
-  if [[ $mode == apply && ${#files[@]} -gt 0 ]]; then
-    addlicense -f "$template" -- "${files[@]}"
+  manifest=$(mktemp)
+  trap 'rm -f -- "$manifest"' EXIT
+  git ls-files -z --cached --others --exclude-standard --deduplicate -- '*.go' '*.sh' >"${manifest}"
+  while IFS= read -r -d '' path; do
+    if [[ -f ${path} && ! -L ${path} ]]; then
+      files+=("${path}")
+    fi
+  done <"${manifest}"
+
+  if [[ ${mode} == apply && ${#files[@]} -gt 0 ]]; then
+    addlicense -f "${template}" -- "${files[@]}"
   fi
 
-  lines=$(wc -l < "$template")
+  lines=$(wc -l <"${template}")
   status=0
   for path in "${files[@]}"; do
-    case $path in
+    case ${path} in
       *.go) comment=// ;;
       *.sh) comment='#' ;;
+      *) continue ;;
     esac
 
-    if ! cmp -s \
-      <(awk -v prefix="$comment" '{ print prefix (length ? " " $0 : "") }' "$template") \
-      <(awk -v lines="$lines" 'NR == 1 && /^#!/ { next } { print; if (++count == lines) exit }' "$path"); then
-      printf '%s: expected the complete GPL notice at the top of the file\n' "$path" >&2
+    local expected_header actual_header
+    expected_header=$(awk -v prefix="${comment}" '{ print prefix (length ? " " $0 : "") }' "${template}")
+    actual_header=$(awk -v lines="${lines}" 'NR == 1 && /^#!/ { next } { print; if (++count == lines) exit }' "./${path}")
+    if [[ ${expected_header} != "${actual_header}" ]]; then
+      printf '%s: expected the complete GPL notice at the top of the file\n' "${path}" >&2
       status=1
     fi
   done
-  exit "$status"
-}
+  exit "${status}"
+)
 
 main "$@"

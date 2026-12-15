@@ -44,63 +44,116 @@ const (
 
 type Launcher struct{}
 
-func (Launcher) Start(ctx context.Context, config mount.Config) error {
+func (Launcher) Start(
+	ctx context.Context,
+	config mount.Config,
+) error {
 	payload, err := json.Marshal(config)
+
 	if err != nil {
 		return err
 	}
+
 	executable, err := os.Executable()
+
 	if err != nil {
 		return err
 	}
+
 	reader, writer, err := os.Pipe()
+
 	if err != nil {
 		return err
 	}
+
 	defer func() {
 		if err := reader.Close(); err != nil {
-			slog.DebugContext(ctx, "could not close mount readiness reader", logErrorKey, err)
+			slog.DebugContext(
+				ctx,
+				"could not close mount readiness reader",
+				logErrorKey,
+				err,
+			)
 		}
 	}()
 
 	// The mounted filesystem must outlive its caller after readiness.
 	// #nosec G204 -- The executable is the current program, with one fixed argument.
-	worker := exec.CommandContext(context.WithoutCancel(ctx), executable, WorkerArgument)
+	worker := exec.CommandContext(
+		context.WithoutCancel(ctx),
+		executable,
+		WorkerArgument,
+	)
 	worker.Stdin = bytes.NewReader(payload)
 	worker.Stdout = writer
 	worker.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+
 	if err := worker.Start(); err != nil {
-		return errors.Join(err, writer.Close())
+		return errors.Join(
+			err,
+			writer.Close(),
+		)
 	}
+
 	go func() {
 		if err := worker.Wait(); err != nil {
-			slog.Debug("mount worker exited with an error", logErrorKey, err)
+			slog.Debug(
+				"mount worker exited with an error",
+				logErrorKey,
+				err,
+			)
 		}
 	}()
+
 	if err := writer.Close(); err != nil {
-		return errors.Join(err, worker.Process.Signal(syscall.SIGTERM))
+		return errors.Join(
+			err,
+			worker.Process.Signal(syscall.SIGTERM),
+		)
 	}
 
-	result := make(chan error, 1)
+	result := make(
+		chan error,
+		1,
+	)
 	go func() { result <- readReadiness(reader) }()
 
-	ctx, cancel := context.WithTimeout(ctx, startupTimeout)
+	ctx, cancel := context.WithTimeout(
+		ctx,
+		startupTimeout,
+	)
 	defer cancel()
+
 	select {
 	case err := <-result:
 		return err
 	case <-ctx.Done():
-		return errors.Join(ctx.Err(), worker.Process.Signal(syscall.SIGTERM))
+		return errors.Join(
+			ctx.Err(),
+			worker.Process.Signal(syscall.SIGTERM),
+		)
 	}
 }
 
 func readReadiness(reader *os.File) error {
-	message := make([]byte, len(Ready))
-	if _, err := io.ReadFull(reader, message); err != nil {
-		return fmt.Errorf("background mount failed before readiness: %w", err)
+	message := make(
+		[]byte,
+		len(Ready),
+	)
+
+	if _, err := io.ReadFull(
+		reader,
+		message,
+	); err != nil {
+		return fmt.Errorf(
+			"background mount failed before readiness: %w",
+			err,
+		)
 	}
+
 	if string(message) != Ready {
 		return errors.New("background mount returned an invalid readiness message")
 	}
+
 	return nil
 }

@@ -28,49 +28,93 @@ import (
 
 type Control struct{}
 
-func (Control) Config(ctx context.Context, active mount.Active) (mount.Config, error) {
+func (Control) Config(
+	ctx context.Context,
+	active mount.Active,
+) (mount.Config, error) {
 	if err := ctx.Err(); err != nil {
 		return mount.Config{}, err
 	}
-	size, err := unix.Getxattr(active.Target, mount.ConfigAttribute, nil)
+
+	size, err := unix.Getxattr(
+		active.Target,
+		mount.ConfigAttribute,
+		nil,
+	)
+
 	if err != nil {
 		return mount.Config{}, err
 	}
+
 	if size == 0 || size > 64<<10 {
 		return mount.Config{}, errors.New("invalid mounted configuration size")
 	}
-	buffer := make([]byte, size)
-	length, err := unix.Getxattr(active.Target, mount.ConfigAttribute, buffer)
+
+	buffer := make(
+		[]byte,
+		size,
+	)
+	length, err := unix.Getxattr(
+		active.Target,
+		mount.ConfigAttribute,
+		buffer,
+	)
+
 	if err != nil {
 		return mount.Config{}, err
 	}
+
 	var config mount.Config
-	if err := json.Unmarshal(buffer[:length], &config); err != nil {
+
+	if err := json.Unmarshal(
+		buffer[:length],
+		&config,
+	); err != nil {
 		return mount.Config{}, err
 	}
+
 	return config.Validated()
 }
 
-func (Control) Reload(ctx context.Context, active mount.Active) error {
+func (Control) Reload(
+	ctx context.Context,
+	active mount.Active,
+) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+
 	var response [1]byte
-	length, err := unix.Getxattr(active.Target, mount.ReloadAttribute, response[:])
+	length, err := unix.Getxattr(
+		active.Target,
+		mount.ReloadAttribute,
+		response[:],
+	)
+
 	if err != nil {
 		return err
 	}
+
 	if length != 1 || response[0] != '1' {
 		return errors.New("mount returned an invalid reload response")
 	}
+
 	return nil
 }
 
-func (Control) Stale(ctx context.Context, active mount.Active) bool {
+func (Control) Stale(
+	ctx context.Context,
+	active mount.Active,
+) bool {
 	if ctx.Err() != nil {
 		return false
 	}
+
 	var response [1]byte
-	count, err := unix.Getxattr(active.Target, mount.StatusAttribute, response[:])
+	count, err := unix.Getxattr(
+		active.Target,
+		mount.StatusAttribute,
+		response[:],
+	)
 	return err == nil && count == 1 && response[0] == '1'
 }

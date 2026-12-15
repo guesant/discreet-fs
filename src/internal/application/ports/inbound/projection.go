@@ -23,11 +23,28 @@ import (
 )
 
 type ProjectionPreview interface {
-	Preview(ctx context.Context, source string, options projection.Options) (*projection.Node, error)
+	Preview(
+		ctx context.Context,
+		source string,
+		options projection.Options,
+	) (*projection.Node, error)
 }
 
 type ProjectionPaths interface {
-	Resolve(ctx context.Context, source string, options projection.Options, virtualPath string) (string, error)
-	Find(ctx context.Context, source string, options projection.Options, directory string) ([]string, error)
-	Discover(ctx context.Context, source string) ([]string, error)
+	Resolve(
+		ctx context.Context,
+		source string,
+		options projection.Options,
+		virtualPath string,
+	) (string, error)
+	Find(
+		ctx context.Context,
+		source string,
+		options projection.Options,
+		directory string,
+	) ([]string, error)
+	Discover(
+		ctx context.Context,
+		source string,
+	) ([]string, error)
 }

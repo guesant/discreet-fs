@@ -37,23 +37,52 @@ func newResolveCommand(query inbound.ProjectionPaths) *cobra.Command {
 		Use:   "resolve SOURCE VIRTUAL_PATH",
 		Short: "Resolve a virtual path to its original location",
 		Args:  exactArgs(projectionPathArgs),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateProjectionFlags(cmd, options); err != nil {
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
+			if err := validateProjectionFlags(
+				cmd,
+				options,
+			); err != nil {
 				return err
 			}
-			path, err := query.Resolve(cmd.Context(), args[0], options, args[1])
+
+			path, err := query.Resolve(
+				cmd.Context(),
+				args[0],
+				options,
+				args[1],
+			)
+
 			if err != nil {
-				return &CommandError{Message: "could not resolve virtual path", Cause: err}
+				return &CommandError{
+					Message: "could not resolve virtual path",
+					Cause:   err,
+				}
 			}
+
 			if structured {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(path)
 			}
-			_, err = fmt.Fprintln(cmd.OutOrStdout(), escapePath(path))
+
+			_, err = fmt.Fprintln(
+				cmd.OutOrStdout(),
+				escapePath(path),
+			)
 			return err
 		},
 	}
-	addProjectionFlags(cmd, &options)
-	cmd.Flags().BoolVar(&structured, jsonFlag, false, jsonFlagHelp)
+	addProjectionFlags(
+		cmd,
+		&options,
+	)
+	cmd.Flags().BoolVar(
+		&structured,
+		jsonFlag,
+		false,
+		jsonFlagHelp,
+	)
 	return cmd
 }
 
@@ -64,16 +93,42 @@ func newFindCommand(query inbound.ProjectionPaths) *cobra.Command {
 		Use:   "paths SOURCE DIRECTORY",
 		Short: "Find virtual paths for an original directory name",
 		Args:  exactArgs(projectionPathArgs),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateProjectionFlags(cmd, options); err != nil {
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
+			if err := validateProjectionFlags(
+				cmd,
+				options,
+			); err != nil {
 				return err
 			}
-			paths, err := query.Find(cmd.Context(), args[0], options, args[1])
-			return writePaths(cmd, structured, paths, "could not find virtual paths", err)
+
+			paths, err := query.Find(
+				cmd.Context(),
+				args[0],
+				options,
+				args[1],
+			)
+			return writePaths(
+				cmd,
+				structured,
+				paths,
+				"could not find virtual paths",
+				err,
+			)
 		},
 	}
-	addProjectionFlags(cmd, &options)
-	cmd.Flags().BoolVar(&structured, jsonFlag, false, jsonFlagHelp)
+	addProjectionFlags(
+		cmd,
+		&options,
+	)
+	cmd.Flags().BoolVar(
+		&structured,
+		jsonFlag,
+		false,
+		jsonFlagHelp,
+	)
 	return cmd
 }
 
@@ -83,27 +138,56 @@ func newDiscoverCommand(query inbound.ProjectionPaths) *cobra.Command {
 		Use:   "discover SOURCE",
 		Short: "List the source directories available for projection",
 		Args:  exactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			paths, err := query.Discover(cmd.Context(), args[0])
-			return writePaths(cmd, structured, paths, "could not discover source directories", err)
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
+			paths, err := query.Discover(
+				cmd.Context(),
+				args[0],
+			)
+			return writePaths(
+				cmd,
+				structured,
+				paths,
+				"could not discover source directories",
+				err,
+			)
 		},
 	}
-	cmd.Flags().BoolVar(&structured, jsonFlag, false, jsonFlagHelp)
+	cmd.Flags().BoolVar(
+		&structured,
+		jsonFlag,
+		false,
+		jsonFlagHelp,
+	)
 	return cmd
 }
 
-func writePaths(cmd *cobra.Command, structured bool, paths []string, message string, err error) error {
+func writePaths(
+	cmd *cobra.Command,
+	structured bool,
+	paths []string,
+	message string,
+	err error,
+) error {
 	if err != nil {
 		return &CommandError{Message: message, Cause: err}
 	}
+
 	if structured {
 		return json.NewEncoder(cmd.OutOrStdout()).Encode(paths)
 	}
+
 	for _, path := range paths {
-		if _, err := fmt.Fprintln(cmd.OutOrStdout(), escapePath(path)); err != nil {
+		if _, err := fmt.Fprintln(
+			cmd.OutOrStdout(),
+			escapePath(path),
+		); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -113,5 +197,6 @@ func escapePath(path string) string {
 			return strconv.Quote(path)
 		}
 	}
+
 	return path
 }

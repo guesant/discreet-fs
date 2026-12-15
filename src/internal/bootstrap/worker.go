@@ -31,18 +31,42 @@ import (
 
 const maxWorkerConfigBytes = 64 * 1024
 
-func runWorker(server mountcommand.Handler, input io.Reader, output io.Writer) int {
+func runWorker(
+	server mountcommand.Handler,
+	input io.Reader,
+	output io.Writer,
+) int {
 	var config mount.Config
-	if err := json.NewDecoder(io.LimitReader(input, maxWorkerConfigBytes)).Decode(&config); err != nil {
+
+	if err := json.NewDecoder(
+		io.LimitReader(
+			input,
+			maxWorkerConfigBytes,
+		),
+	).Decode(&config); err != nil {
 		return 1
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
 	defer stop()
-	if err := server.Serve(ctx, config, func() error {
-		_, err := io.WriteString(output, process.Ready)
-		return err
-	}); err != nil {
+
+	if err := server.Serve(
+		ctx,
+		config,
+		func() error {
+			_, err := io.WriteString(
+				output,
+				process.Ready,
+			)
+			return err
+		},
+	); err != nil {
 		return 1
 	}
+
 	return 0
 }

@@ -28,10 +28,21 @@ type Reload struct {
 	Control outbound.MountControl
 }
 
-func (r Reload) Reload(ctx context.Context, target string) error {
-	active, err := r.Queries.Inspect(ctx, target)
+func (r Reload) Reload(
+	ctx context.Context,
+	target string,
+) error {
+	active, err := r.Queries.Inspect(
+		ctx,
+		target,
+	)
+
 	if err != nil {
 		return err
 	}
-	return r.Control.Reload(ctx, active)
+
+	return r.Control.Reload(
+		ctx,
+		active,
+	)
 }

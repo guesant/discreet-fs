@@ -31,9 +31,16 @@ func (q Queries) List(ctx context.Context) ([]string, error) {
 	return q.Store.List(ctx)
 }
 
-func (q Queries) Get(ctx context.Context, name string) (mount.Profile, error) {
+func (q Queries) Get(
+	ctx context.Context,
+	name string,
+) (mount.Profile, error) {
 	if err := mount.ValidateProfileName(name); err != nil {
 		return mount.Profile{}, err
 	}
-	return q.Store.Get(ctx, name)
+
+	return q.Store.Get(
+		ctx,
+		name,
+	)
 }

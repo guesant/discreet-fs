@@ -45,25 +45,34 @@ type liveProjection struct {
 
 func (p *liveProjection) find(path []string) *projection.Node {
 	node := p.root.Load()
+
 	for _, part := range path {
 		node = node.Child(part)
+
 		if node == nil || node.Source != "" {
 			return nil
 		}
 	}
+
 	return node
 }
 
-func (p *liveProjection) watch(ctx context.Context, watcher *fsnotify.Watcher, last os.FileInfo) {
+func (p *liveProjection) watch(
+	ctx context.Context,
+	watcher *fsnotify.Watcher,
+	last os.FileInfo,
+) {
 	// Poll metadata as a fallback for filesystems that cannot deliver inotify
 	// events, including changes from outside a guest's shared checkout.
 	ticker := time.NewTicker(projectionPollInterval)
 	defer ticker.Stop()
 	var events <-chan fsnotify.Event
 	var failures <-chan error
+
 	if watcher != nil {
 		events, failures = watcher.Events, watcher.Errors
 	}
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -73,6 +82,7 @@ func (p *liveProjection) watch(ctx context.Context, watcher *fsnotify.Watcher, l
 				events = nil
 				continue
 			}
+
 			if event.Op&(fsnotify.Create|fsnotify.Remove|fsnotify.Rename) == 0 {
 				continue
 			}
@@ -81,29 +91,54 @@ func (p *liveProjection) watch(ctx context.Context, watcher *fsnotify.Watcher, l
 				failures = nil
 				continue
 			}
-			slog.DebugContext(ctx, "projection watcher reported an error", logErrorKey, err)
+
+			slog.DebugContext(
+				ctx,
+				"projection watcher reported an error",
+				logErrorKey,
+				err,
+			)
 		case <-ticker.C:
 			current, err := os.Stat(p.config.Source)
+
 			if err != nil {
 				p.stale.Store(true)
 				continue
 			}
-			if last != nil && os.SameFile(last, current) && last.ModTime().Equal(current.ModTime()) {
+
+			if last != nil && os.SameFile(
+				last,
+				current,
+			) && last.ModTime().Equal(current.ModTime()) {
 				continue
 			}
 		}
+
 		last = p.refreshAfterChange(ctx)
 	}
 }
 
 func (p *liveProjection) refreshAfterChange(ctx context.Context) os.FileInfo {
 	current, err := os.Stat(p.config.Source)
+
 	if err != nil {
-		slog.DebugContext(ctx, "could not read projection source metadata", logErrorKey, err)
+		slog.DebugContext(
+			ctx,
+			"could not read projection source metadata",
+			logErrorKey,
+			err,
+		)
 	}
+
 	if err := p.refresh(ctx); err != nil {
-		slog.DebugContext(ctx, "could not refresh projection", logErrorKey, err)
+		slog.DebugContext(
+			ctx,
+			"could not refresh projection",
+			logErrorKey,
+			err,
+		)
 	}
+
 	return current
 }
 
@@ -112,9 +147,11 @@ func (p *liveProjection) refresh(ctx context.Context) error {
 	defer p.refreshLock.Unlock()
 	root, err := p.build(ctx)
 	p.stale.Store(err != nil)
+
 	if err != nil {
 		return err
 	}
+
 	p.root.Store(root)
 	p.rootNode.prune(root)
 	return nil

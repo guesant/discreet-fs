@@ -28,6 +28,7 @@ linters:
     - goconst
     - gocritic
     - gosec
+    - lll
     - makezero
     - mnd
     - modernize
@@ -43,12 +44,26 @@ linters:
     - unconvert
     - unparam
     - wastedassign
+    - whitespace
+    - wsl_v5
   settings:
+    lll:
+      line-length: 100
+      tab-width: 8
+    whitespace:
+      multi-if: false
+      multi-func: false
+    wsl_v5:
+      default: none
+      enable: [if, for, range, switch, type-switch, select, after-block]
+      allow-first-in-block: false
+      allow-whole-block: false
+      cuddle-max-statements: 0
     cyclop:
       max-complexity: 30
       package-average: 10.0
     funlen:
-      lines: 100
+      lines: 160
       statements: 50
     gocognit:
       min-complexity: 20

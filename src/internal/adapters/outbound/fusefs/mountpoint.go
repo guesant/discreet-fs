@@ -25,22 +25,42 @@ import (
 )
 
 func lockMountPoint(target string) (*os.File, error) {
-	// #nosec G304 -- The selected directory must be opened for flock before checking the mount table.
+	// #nosec G304 -- Flock requires opening the directory before checking mounts.
 	dir, err := os.Open(target)
+
 	if err != nil {
 		return nil, err
 	}
-	if err := unix.Flock(int(dir.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
-		return nil, errors.Join(err, dir.Close())
+
+	if err := unix.Flock(
+		int(dir.Fd()),
+		unix.LOCK_EX|unix.LOCK_NB,
+	); err != nil {
+		return nil, errors.Join(
+			err,
+			dir.Close(),
+		)
 	}
-	entries, err := native.GetMounts(func(info *native.Info) (skip, stop bool) {
-		return info.Mountpoint != target, info.Mountpoint == target
-	})
+
+	entries, err := native.GetMounts(
+		func(info *native.Info) (skip, stop bool) {
+			return info.Mountpoint != target, info.Mountpoint == target
+		},
+	)
+
 	if err != nil {
-		return nil, errors.Join(err, dir.Close())
+		return nil, errors.Join(
+			err,
+			dir.Close(),
+		)
 	}
+
 	if len(entries) != 0 {
-		return nil, errors.Join(errors.New("mount point already hosts a filesystem"), dir.Close())
+		return nil, errors.Join(
+			errors.New("mount point already hosts a filesystem"),
+			dir.Close(),
+		)
 	}
+
 	return dir, nil
 }

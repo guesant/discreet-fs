@@ -23,23 +23,39 @@ import (
 )
 
 type MountStarter interface {
-	Start(ctx context.Context, config mount.Config, ready func() error) error
+	Start(
+		ctx context.Context,
+		config mount.Config,
+		ready func() error,
+	) error
 }
 
 type MountQueries interface {
 	List(ctx context.Context) ([]mount.Active, error)
-	Inspect(ctx context.Context, target string) (mount.Active, error)
+	Inspect(
+		ctx context.Context,
+		target string,
+	) (mount.Active, error)
 }
 
 type MountStopper interface {
-	Unmount(ctx context.Context, target string) error
+	Unmount(
+		ctx context.Context,
+		target string,
+	) error
 	UnmountAll(ctx context.Context) error
 }
 
 type MountReloader interface {
-	Reload(ctx context.Context, target string) error
+	Reload(
+		ctx context.Context,
+		target string,
+	) error
 }
 
 type MountValidator interface {
-	Validate(ctx context.Context, config mount.Config) (mount.Config, error)
+	Validate(
+		ctx context.Context,
+		config mount.Config,
+	) (mount.Config, error)
 }

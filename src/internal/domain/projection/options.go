@@ -40,31 +40,41 @@ func (o Options) Validated() (Options, error) {
 	if o.Strategy == "" {
 		o.Strategy = Compact
 	}
+
 	switch o.Strategy {
 	case Compact, Expanded:
 		if o.CompactName != "" || o.ExpandedName != "" {
-			return Options{}, errors.New("custom projection names require --strategy both")
+			return Options{}, errors.New(
+				"custom projection names require --strategy both",
+			)
 		}
 	case Both:
 		if o.CompactName == "" {
 			o.CompactName = "Compact"
 		}
+
 		if o.ExpandedName == "" {
 			o.ExpandedName = "Expanded"
 		}
+
 		if !validName(o.CompactName) || !validName(o.ExpandedName) {
 			return Options{}, errors.New("invalid custom projection name")
 		}
+
 		if o.CompactName == o.ExpandedName {
 			return Options{}, errors.New("projection names must be distinct")
 		}
 	default:
 		return Options{}, errors.New("strategy must be compact, expanded or both")
 	}
+
 	return o, nil
 }
 
 func validName(name string) bool {
 	return len(name) > 0 && len(name) <= 255 && utf8.ValidString(name) &&
-		name != "." && name != ".." && !strings.ContainsAny(name, "/\x00")
+		name != "." && name != ".." && !strings.ContainsAny(
+		name,
+		"/\x00",
+	)
 }

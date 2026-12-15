@@ -17,25 +17,44 @@
 
 set -eu
 
-staging=$(mktemp -d)
-trap 'rm -rf "$staging"' EXIT
-install_release() {
+readonly MISE_REPOSITORY=jdx/mise
+readonly MISE_VERSION=v2026.12.7
+readonly MISE_SHA256=a2d323c21b4e5386fe556aef130f2268620ad0a2fc4c7aff664e4275868a749f
+readonly MISE_URL="https://github.com/${MISE_REPOSITORY}/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64.tar.gz"
+
+readonly MOON_REPOSITORY=moonrepo/moon
+readonly MOON_VERSION=v2.6.9
+readonly MOON_SHA256=fbaf9450b5863ef1d2bee01c2a8bd9c462eb9c41beae45ef259048853d50e2af
+readonly MOON_URL="https://github.com/${MOON_REPOSITORY}/releases/download/${MOON_VERSION}/moon_cli-x86_64-unknown-linux-gnu.tar.xz"
+
+readonly INSTALL_DIRECTORY=/usr/local/bin
+
+install_release() (
   name=$1
-  url=$2
+  release_url=$2
   checksum=$3
-  mkdir "$staging/$name"
-  archive="$staging/$name/archive"
-  curl --fail --silent --show-error --location "$url" -o "$archive"
-  printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --status
-  tar -xf "$archive" -C "$staging/$name"
-  binary=$(find "$staging/$name" -type f -name "$name" -print -quit)
-  test -n "$binary"
-  install -m 0755 "$binary" "/usr/local/bin/$name"
+  release_directory="$4/${name}"
+  archive="${release_directory}/archive"
+
+  mkdir -- "${release_directory}"
+  curl --fail --silent --show-error --location --output "${archive}" "${release_url}"
+  printf '%s  %s\n' "${checksum}" "${archive}" | sha256sum --check --status
+  tar --extract --file "${archive}" --directory "${release_directory}"
+
+  binary=$(find "${release_directory}" -type f -name "${name}" -print -quit)
+  if [ -z "${binary}" ]; then
+    printf 'Missing release executable for %s\n' "${name}" >&2
+    return 1
+  fi
+  install -m 0755 -- "${binary}" "${INSTALL_DIRECTORY}/${name}"
+)
+
+main() {
+  staging_directory=$(mktemp -d)
+  trap 'rm -rf -- "${staging_directory}"' EXIT
+
+  install_release mise "${MISE_URL}" "${MISE_SHA256}" "${staging_directory}"
+  install_release moon "${MOON_URL}" "${MOON_SHA256}" "${staging_directory}"
 }
 
-install_release mise \
-  https://github.com/jdx/mise/releases/download/v2026.12.7/mise-v2026.12.7-linux-x64.tar.gz \
-  a2d323c21b4e5386fe556aef130f2268620ad0a2fc4c7aff664e4275868a749f
-install_release moon \
-  https://github.com/moonrepo/moon/releases/download/v2.6.9/moon_cli-x86_64-unknown-linux-gnu.tar.xz \
-  fbaf9450b5863ef1d2bee01c2a8bd9c462eb9c41beae45ef259048853d50e2af
+main "$@"

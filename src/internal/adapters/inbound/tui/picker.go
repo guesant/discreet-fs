@@ -30,20 +30,24 @@ type directoryPicker struct {
 
 func (m *model) browseField() tea.Cmd {
 	row := m.form.row
+
 	switch row {
 	case browseSource:
 		row = sourceField
 	case browseTarget:
 		row = targetField
 	}
+
 	input := m.form.fields[row].input
 	input.Blur()
 	m.form.editing = false
 	m.form.row = row
 	directory := expandHome(input.Value())
+
 	if directory == "" {
 		directory = "."
 	}
+
 	return m.browse(directory)
 }
 
@@ -55,27 +59,52 @@ func (m *model) browse(path string) tea.Cmd {
 	m.busy = true
 	return func() tea.Msg {
 		directory, err := filepath.Abs(path)
+
 		if err != nil {
 			return result{err: err, status: "Could not open directory."}
 		}
-		names, err := m.services.Paths.Discover(m.ctx, directory)
+
+		names, err := m.services.Paths.Discover(
+			m.ctx,
+			directory,
+		)
+
 		if err != nil {
 			return result{err: err, status: "Could not list directories at this path."}
 		}
-		picker := directoryPicker{directory: directory, names: append([]string{".."}, names...)}
+
+		picker := directoryPicker{
+			directory: directory,
+			names: append(
+				[]string{".."},
+				names...,
+			),
+		}
 		return result{screen: pickDirectory, picker: &picker}
 	}
 }
 
 func (m *model) pickKey(key string) tea.Cmd {
 	picker := &m.picker
+
 	switch key {
 	case "up", "k":
-		picker.cursor = max(0, picker.cursor-1)
+		picker.cursor = max(
+			0,
+			picker.cursor-1,
+		)
 	case keyDown, "j":
-		picker.cursor = min(len(picker.names)-1, picker.cursor+1)
+		picker.cursor = min(
+			len(picker.names)-1,
+			picker.cursor+1,
+		)
 	case keyEnter, keyRight:
-		return m.browse(filepath.Join(picker.directory, picker.names[picker.cursor]))
+		return m.browse(
+			filepath.Join(
+				picker.directory,
+				picker.names[picker.cursor],
+			),
+		)
 	case keyLeft:
 		return m.browse(filepath.Dir(picker.directory))
 	case " ":
@@ -84,5 +113,6 @@ func (m *model) pickKey(key string) tea.Cmd {
 		input.CursorEnd()
 		m.returnFromPicker()
 	}
+
 	return nil
 }

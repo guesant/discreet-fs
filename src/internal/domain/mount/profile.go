@@ -26,9 +26,11 @@ var profileName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 func ValidateProfileName(name string) error {
 	if !profileName.MatchString(name) {
 		return errors.New(
-			"profile name must be 1–64 letters, digits, hyphens or underscores and start with a letter or digit",
+			"profile name must be 1–64 letters, digits, hyphens or underscores " +
+				"and start with a letter or digit",
 		)
 	}
+
 	return nil
 }
 
