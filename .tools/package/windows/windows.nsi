@@ -16,7 +16,7 @@ UninstPage instfiles
 Section
   SetOutPath "$INSTDIR"
   File "/oname=discreetfs.exe" "${BINARY}"
-  File "/oname=LICENSE.txt" "LICENSES\GPL-3.0-or-later.txt"
+  File "/oname=LICENSE.txt" "${LICENSE}"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   CreateShortCut "$SMPROGRAMS\DiscreetFS Preview.lnk" "$SYSDIR\cmd.exe" '/K ""$INSTDIR\discreetfs.exe""'
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "DiscreetFS Preview"

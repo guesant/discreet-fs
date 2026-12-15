@@ -56,7 +56,7 @@ docker run --rm -v "${PWD}:/workspace:ro" ubuntu:26.04 bash -euc '
 docker run --rm -v "${PWD}:/workspace:ro" fedora:46 bash -euc '
   dnf install -y "$1"
   discreetfs --version
-  rpm -Uvh --replacepkgs "$1"
+  dnf reinstall -y "$1"
   dnf remove -y discreetfs
   hash -r
   if command -v discreetfs; then exit 1; fi
