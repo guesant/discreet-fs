@@ -16,9 +16,10 @@ CI aligned. Install Lima 2.3 and QEMU on the Linux host. On NixOS, use
    limactl shell discreetfs-dev-mise
    ```
 
-3. Install the pinned development tools.
+3. Create the target of the Moon cache symlink and install the pinned development tools.
 
    ```bash
+   mkdir -p .cache/moon
    mise install
    ```
 

@@ -48,6 +48,7 @@ prepare_guest() {
     sudo setfacl -m "u:$(id -u):rw" /dev/kvm
   fi
   install_lima "${lima_directory}" "${archive}"
+  mkdir -p -- "${workspace}/.cache/moon"
 
   local start_status log
   "${limactl}" start \
