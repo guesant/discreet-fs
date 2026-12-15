@@ -4,16 +4,16 @@
 
 **Browse your projects without exposing all of them.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/ci.yaml?branch=main&style=flat-square&label=CI)](https://github.com/guesant/discreet-fs/actions/workflows/ci.yaml)
-[![Renovate](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/renovate.yml?branch=main&style=flat-square&label=Renovate)](https://github.com/guesant/discreet-fs/actions/workflows/renovate.yml)
-[![GitHub stars](https://img.shields.io/github/stars/guesant/discreet-fs?style=flat-square)](https://github.com/guesant/discreet-fs/stargazers)
-[![Open issues](https://img.shields.io/github/issues/guesant/discreet-fs?style=flat-square)](https://github.com/guesant/discreet-fs/issues)
-[![Last commit](https://img.shields.io/github/last-commit/guesant/discreet-fs/main?style=flat-square)](https://github.com/guesant/discreet-fs/commits/main/)
+[![CI](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/ci.yaml?branch=main&style=flat-square&label=CI&labelColor=262431&logo=githubactions&logoColor=white)](https://github.com/guesant/discreet-fs/actions/workflows/ci.yaml)
+[![Renovate](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/renovate.yml?branch=main&style=flat-square&label=Renovate&labelColor=262431&logo=renovate&logoColor=white)](https://github.com/guesant/discreet-fs/actions/workflows/renovate.yml)
+[![GitHub stars](https://img.shields.io/github/stars/guesant/discreet-fs?style=flat-square&label=Stars&labelColor=262431&logo=github&logoColor=white)](https://github.com/guesant/discreet-fs/stargazers)
+[![Open issues](https://img.shields.io/github/issues/guesant/discreet-fs?style=flat-square&label=Issues&labelColor=262431&logo=github&logoColor=white)](https://github.com/guesant/discreet-fs/issues)
+[![Last Commit](https://img.shields.io/github/last-commit/guesant/discreet-fs/main?style=flat-square&label=Last%20Commit&labelColor=262431&logo=git&logoColor=white)](https://github.com/guesant/discreet-fs/commits/main/)
 
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-2563eb?style=flat-square)](LICENSE)
-![Language: Go](https://img.shields.io/badge/Language-Go-00ADD8?style=flat-square&logo=go)
-[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=flat-square&logo=githubsponsors)](https://github.com/sponsors/guesant)
-![Made in Brazil](https://img.shields.io/badge/Made_in-Brazil-009440?style=flat-square)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-2563eb?style=flat-square&labelColor=262431&logo=gnu&logoColor=white)](LICENSE)
+![Language: Go](https://img.shields.io/badge/Language-Go-00ADD8?style=flat-square&logo=go&labelColor=262431)
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=flat-square&logo=githubsponsors&labelColor=262431)](https://github.com/sponsors/guesant)
+![Made in Brazil](https://img.shields.io/badge/Made_in-Brazil-009440?style=flat-square&labelColor=262431)
 
 [Documentation](docs/README.md) · [Installation](docs/getting-started/installation.md) ·
 [Source code](src/) · [Issues](https://github.com/guesant/discreet-fs/issues) ·
