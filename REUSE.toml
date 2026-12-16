@@ -13,7 +13,7 @@ path = [
     "go.work",
     "go.work.sum",
     "go.sum",
-    ".config/lima/ubuntu.yaml",
+    ".config/lima/debian.yaml",
     ".tools/package/linux/nfpm.yaml",
     ".tools/package/macos/Info.plist.in",
     ".tools/package/windows/windows.nsi",

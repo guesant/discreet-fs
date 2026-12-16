@@ -1,87 +1,47 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    "helpers:pinGitHubActionDigests"
-  ],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "automerge": false,
   "platformAutomerge": true,
+  "minimumReleaseAge": "7 days",
   "separateMinorPatch": true,
   "packageRules": [
     {
-      "matchManagers": [
-        "gomod"
-      ],
-      "postUpdateOptions": [
-        "gomodTidy"
-      ]
+      "matchManagers": ["gomod"],
+      "postUpdateOptions": ["gomodTidy"]
     },
     {
-      "matchManagers": [
-        "gomod"
-      ],
-      "matchDepTypes": [
-        "indirect"
-      ],
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["indirect"],
       "enabled": true
     },
     {
-      "matchManagers": [
-        "gomod"
-      ],
-      "matchDepTypes": [
-        "require",
-        "indirect"
-      ],
-      "matchUpdateTypes": [
-        "patch"
-      ],
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["require", "indirect"],
+      "matchUpdateTypes": ["patch"],
       "groupName": null,
       "automerge": true,
       "automergeType": "pr"
     },
     {
-      "matchManagers": [
-        "gomod"
-      ],
-      "matchDepTypes": [
-        "golang"
-      ],
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["golang"],
       "enabled": true,
       "versioning": "semver",
       "groupName": "Go toolchain",
       "minimumGroupSize": 2
     },
     {
-      "matchManagers": [
-        "mise"
-      ],
-      "matchPackageNames": [
-        "golang/go"
-      ],
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["golang/go"],
       "versioning": "semver",
       "groupName": "Go toolchain",
       "minimumGroupSize": 2
     },
     {
-      "matchDatasources": [
-        "endoflife-date"
-      ],
-      "matchPackageNames": [
-        "ubuntu"
-      ],
-      "allowedVersions": "/^[0-9][02468]\\.04$/"
-    },
-    {
-      "matchManagers": [
-        "custom.regex"
-      ],
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchPackageNames": [
-        "ubuntu"
-      ],
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ubuntu"],
       "allowedVersions": "/^[0-9][02468]\\.04$/"
     }
   ],
@@ -104,22 +64,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.config\\/lima\\/ubuntu\\.yaml$/"
-      ],
-      "matchStrings": [
-        "template:_images/ubuntu-(?<currentValue>\\d{2}\\.\\d{2})"
-      ],
-      "depNameTemplate": "Ubuntu Lima guest",
-      "packageNameTemplate": "ubuntu",
-      "datasourceTemplate": "endoflife-date",
-      "versioningTemplate": "loose"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.tools\\/package\\/linux\\/package\\.sh$/"
-      ],
+      "managerFilePatterns": ["/^\\.tools\\/package\\/linux\\/package\\.sh$/"],
       "matchStrings": [
         "go install github\\.com/goreleaser/nfpm/v2/cmd/nfpm@(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
       ],
@@ -129,9 +74,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.tools\\/package\\/linux\\/package\\.sh$/"
-      ],
+      "managerFilePatterns": ["/^\\.tools\\/package\\/linux\\/package\\.sh$/"],
       "matchStrings": [
         "docker run [^\\r\\n]+ (?<packageName>ubuntu|fedora):(?<currentValue>\\d+(?:\\.\\d+)?) bash"
       ],
@@ -151,9 +94,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.github\\/workflows\\/package\\.yml$/"
-      ],
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/package\\.yml$/"],
       "matchStrings": [
         "runner: (?<packageName>ubuntu|macos|windows)-(?<currentValue>\\d[\\w.-]*)\\}"
       ],

@@ -22,8 +22,9 @@ readonly LIMA_VERSION=v2.3.1
 readonly LIMA_SHA256=7689effbf7725295236084c620d8f6c53e3a5a8d262f14c92fd2e19459e51f13
 readonly LIMA_URL="https://github.com/${LIMA_REPOSITORY}/releases/download/${LIMA_VERSION}/lima-${LIMA_VERSION#v}-Linux-x86_64.tar.gz"
 readonly INSTANCE_NAME=discreetfs-ci
+readonly GUEST_ENV_SCRIPT=.config/lima/guest-env.sh
 readonly GUEST_CHECK_SCRIPT=.config/lima/guest-check.sh
-readonly LIMA_TEMPLATE=.config/lima/ubuntu.yaml
+readonly LIMA_TEMPLATE=.config/lima/debian.yaml
 readonly LIMA_INSTALL_SUBDIRECTORY=lima
 readonly LIMA_ARCHIVE_NAME=lima.tar.gz
 
@@ -48,7 +49,6 @@ prepare_guest() {
     sudo setfacl -m "u:${EUID}:rw" /dev/kvm
   fi
   install_lima "${lima_directory}" "${archive}"
-  mkdir -p -- "${workspace}/.cache/moon"
 
   local start_status log
   "${limactl}" start \
@@ -67,8 +67,13 @@ prepare_guest() {
       return "${start_status}"
     }
 
-  "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- mise trust
-  "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- mise install
+  "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- \
+    bash "${GUEST_ENV_SCRIPT}" prepare </dev/null
+}
+
+exec_guest() {
+  exec "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- \
+    bash "${GUEST_ENV_SCRIPT}" exec "$@"
 }
 
 main() {
@@ -86,9 +91,11 @@ main() {
         printf 'Expected run <check>\n' >&2
         return 2
       fi
-      printf '%s\n' "${ZIZMOR_GITHUB_TOKEN:-}" |
-        "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- \
-          bash "${GUEST_CHECK_SCRIPT}" "$2"
+      if [[ $2 == check ]]; then
+        exec_guest bash "${GUEST_CHECK_SCRIPT}" "$2" <<<"${ZIZMOR_GITHUB_TOKEN:-}"
+      else
+        exec_guest bash "${GUEST_CHECK_SCRIPT}" "$2"
+      fi
       ;;
     exec)
       shift
@@ -97,7 +104,7 @@ main() {
         return 2
       fi
       shift
-      exec "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- "$@"
+      exec_guest "$@"
       ;;
     *)
       printf 'Expected prepare, run <check>, or exec -- <command> [args...]\n' >&2

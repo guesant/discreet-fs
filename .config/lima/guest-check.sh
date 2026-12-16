@@ -20,15 +20,15 @@ set -euo pipefail
 run_quality_checks() {
   IFS= read -r ZIZMOR_GITHUB_TOKEN
   export ZIZMOR_GITHUB_TOKEN
-  exec mise exec -- moon run discreetfs:check
+  exec moon run "discreetfs:$1"
 }
 
 main() {
   case ${1:-} in
-    build | verify) exec mise exec -- moon run "discreetfs:$1" ;;
-    check) run_quality_checks ;;
-    test) exec mise exec -- go test ./... ./.tools/gostyle ;;
-    security) exec mise exec -- moon run discreetfs:security-check ;;
+    build | verify) exec moon run "discreetfs:$1" ;;
+    check | workflow-lint) run_quality_checks "$1" ;;
+    test) exec go test ./... ./.tools/gostyle ;;
+    security) exec moon run discreetfs:security-check ;;
 
     *)
       printf 'Unknown CI check: %s\n' "${1:-}" >&2

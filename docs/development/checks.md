@@ -1,7 +1,7 @@
 # Quality checks, CI, and dependencies
 
 After [starting the development VM](README.md), run the tasks below from the host by replacing `TASK` with a name from the table. The script prepares the guest
-before each task.
+before each task. Inside the guest shell, Moon tasks can also be run directly.
 
 ```bash
 ./dev-host.sh cmd:TASK
@@ -16,9 +16,9 @@ gh auth login
 
 | Task | Scope |
 | --- | --- |
-| `check` | Go and shell formatting and linting, workflow linting, and shell tests. |
-| `fix` | Apply supported Go and shell fixes and run the configured validation. |
-| `format-check`, `format-fix` | Check or apply Go and shell formatting. |
+| `check` | Check repository formatting, run linters, and run shell tests. |
+| `fix` | Apply supported formatting and lint fixes and run the configured validation. |
+| `format-check`, `format-fix` | Check or apply Go, shell, JSON, and repository text formatting. |
 | `lint-check`, `lint-fix` | Report lint findings, or apply supported Go lint fixes and report remaining findings. |
 | `shell-format-check`, `shell-format-fix`, `shell-lint`, `shell-test` | Focus on shell formatting, linting, or checks of the shell quality scripts. |
 | `workflow-lint` | Run the repository's Actionlint and Zizmor checks. |
@@ -27,6 +27,13 @@ gh auth login
 | `license-apply`, `license-check` | Add missing notices using Addlicense and repository scripts, or check notices and run REUSE lint. |
 
 ## Formatting and static analysis
+
+The text formatter checks UTF-8, LF line endings, and a final newline for
+non-empty files. It covers at least 99% of regular files tracked by Git or
+eligible to be added. Symbolic links are skipped, and the branding PNG is
+counted as the binary exception. Language-specific formatters also check Go,
+shell scripts (including `.command` launchers), and JSON. npm generates its
+lockfile, which receives only the text check.
 
 [GolangCI-Lint](https://github.com/guesant/discreet-fs/tree/main/.config/golangci) runs gofumpt, goimports, and golines
 in that order. Imports are grouped into standard, external, and project
@@ -51,7 +58,9 @@ two-space style and ShellCheck's optional checks.
 
 [GitHub Actions](https://github.com/guesant/discreet-fs/blob/main/.github/workflows/ci.yaml) runs five required matrix jobs
 inside Lima for build, quality checks, Go tests, verification, and vulnerability
-scanning. `ci-gate` reports their aggregate result. The separate
+scanning. Each job provisions its own guest and runs commands with the pinned
+tools on the guest PATH, even when its GitHub Actions steps use separate
+shells. `ci-gate` reports the required jobs’ aggregate result. The separate
 module tidy job is advisory and appears in the gate summary. Run the same
 check locally.
 
@@ -69,14 +78,15 @@ producers, update the expected report list in the workflow and verify that the
 new analysis still matches the existing category.
 
 [Renovate](https://github.com/guesant/discreet-fs/blob/main/.github/renovate.json) tracks Go modules and toolchain pins,
-Mise tools and lockfile, GitHub Actions and runner labels, and the Lima Ubuntu
-release. The configuration allows pull request automerge for patch updates to
-Go dependencies, subject to GitHub checks and repository policy. The remaining
-updates require review. For Lima, Mise, and Moon bootstrap updates, review the
-tag and SHA-256 for the exact archive together. APT packages follow their
-Ubuntu channels and hosted runner image revisions follow GitHub's rollout.
-When updating the guest release, confirm that the pinned Lima version has the
-matching Ubuntu template.
+Mise tools and lockfile, GitHub Actions, and runner labels. The configuration
+requires a seven-day release age for normal updates, including Go patch
+updates eligible for pull request automerge. Automerge still depends on GitHub
+checks and repository policy. Updates Renovate identifies as vulnerability fixes
+skip the waiting period. The remaining updates require review.
+For Lima, Mise, and Moon bootstrap updates, review the tag and SHA-256 for the
+exact archive together. Update the Debian Generic image URL and SHA-512 digest
+together using Debian's published checksums. Guest APT packages follow the
+Debian repositories, and hosted runner image revisions follow GitHub's rollout.
 
 ### Run Renovate
 
