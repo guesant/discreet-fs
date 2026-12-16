@@ -17,100 +17,156 @@
 
 set -euo pipefail
 
-readonly LIMA_REPOSITORY=lima-vm/lima
-readonly LIMA_VERSION=v2.3.1
-readonly LIMA_SHA256=7689effbf7725295236084c620d8f6c53e3a5a8d262f14c92fd2e19459e51f13
-readonly LIMA_URL="https://github.com/${LIMA_REPOSITORY}/releases/download/${LIMA_VERSION}/lima-${LIMA_VERSION#v}-Linux-x86_64.tar.gz"
+# shellcheck source=.config/lima/toolchain.env
+. .config/lima/toolchain.env
+
+# shellcheck source=.config/lima/ci-functions.sh
+. .config/lima/ci-functions.sh
+
 readonly INSTANCE_NAME=discreetfs-ci
+
 readonly GUEST_ENV_SCRIPT=.config/lima/guest-env.sh
+
 readonly GUEST_CHECK_SCRIPT=.config/lima/guest-check.sh
+
 readonly LIMA_TEMPLATE=.config/lima/debian.yaml
+
 readonly LIMA_INSTALL_SUBDIRECTORY=lima
+
 readonly LIMA_ARCHIVE_NAME=lima.tar.gz
 
-install_lima() {
-  local install_directory=$1 archive=$2
-
-  curl \
-    --fail --silent --show-error --location --retry 3 \
-    --output "${archive}" "${LIMA_URL}"
-  printf '%s  %s\n' "${LIMA_SHA256}" "${archive}" | sha256sum --check
-  mkdir -p -- "${install_directory}"
-  tar --extract --gzip --file "${archive}" --directory "${install_directory}"
-}
-
 prepare_guest() {
-  local limactl=$1 workspace=$2 lima_directory=$3 archive=$4
+  local limactl=$1 workspace=$2 lima_directory=$3
+
+  local archive="${lima_directory}/../${LIMA_ARCHIVE_NAME}"
 
   sudo apt-get update
-  sudo apt-get install -y --no-install-recommends acl qemu-system-x86 qemu-utils ovmf
-  # Lima selects KVM when the device exists, even if the runner cannot open it.
+
+  sudo \
+    apt-get \
+    install \
+    -y \
+    --no-install-recommends \
+    acl \
+    qemu-system-x86 \
+    qemu-utils \
+    ovmf
+
+  # Lima selects KVM when present, even if the runner cannot open it.
   if [[ -c /dev/kvm && (! -r /dev/kvm || ! -w /dev/kvm) ]]; then
-    sudo setfacl -m "u:${EUID}:rw" /dev/kvm
+    sudo \
+      setfacl \
+      -m \
+      "u:${EUID}:rw" \
+      /dev/kvm
   fi
+
   install_lima "${lima_directory}" "${archive}"
 
   local start_status log
-  "${limactl}" start \
+
+  "${limactl}" \
+    start \
     --tty=false \
     --name="${INSTANCE_NAME}" \
     --mount-only="${workspace}:w" \
-    "${LIMA_TEMPLATE}" || {
-      start_status=$?
-      for log in "${LIMA_HOME:-${HOME}/.lima}/${INSTANCE_NAME}"/ha.stderr.log \
-        "${LIMA_HOME:-${HOME}/.lima}/${INSTANCE_NAME}"/serial*.log; do
-        if [[ -f ${log} ]]; then
-          printf '\n%s\n' "${log}" >&2
-          tail -n 80 -- "${log}" >&2
-        fi
-      done
-      return "${start_status}"
-    }
+    "${LIMA_TEMPLATE}" || report_start_failure "$?" "${INSTANCE_NAME}"
 
-  "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- \
-    bash "${GUEST_ENV_SCRIPT}" prepare </dev/null
+  "${limactl}" \
+    shell \
+    --workdir="${workspace}" \
+    "${INSTANCE_NAME}" \
+    -- \
+    bash \
+    "${GUEST_ENV_SCRIPT}" \
+    prepare </dev/null
 }
 
 exec_guest() {
-  exec "${limactl}" shell --workdir="${workspace}" "${INSTANCE_NAME}" -- \
-    bash "${GUEST_ENV_SCRIPT}" exec "$@"
+  exec \
+    "${limactl}" \
+    shell \
+    --workdir="${workspace}" \
+    "${INSTANCE_NAME}" \
+    -- \
+    bash \
+    "${GUEST_ENV_SCRIPT}" \
+    exec \
+    "$@"
 }
 
-main() {
-  local runner_directory=${RUNNER_TEMP:?Expected GitHub Actions runner directory}
-  local workspace=${GITHUB_WORKSPACE:?Expected GitHub Actions workspace}
-  local lima_directory="${runner_directory}/${LIMA_INSTALL_SUBDIRECTORY}"
-  local limactl="${lima_directory}/bin/limactl"
+run_check() {
+  if (($# != 1)); then
+    printf 'Expected run <check>\n' >&2
 
-  case ${1:-prepare} in
+    return 2
+  fi
+
+  if [[ $1 == check ]]; then
+    exec_guest \
+      bash \
+      "${GUEST_CHECK_SCRIPT}" \
+      "$1" <<<"${ZIZMOR_GITHUB_TOKEN:-}"
+
+    return
+  fi
+
+  exec_guest \
+    bash \
+    "${GUEST_CHECK_SCRIPT}" \
+    "$1"
+}
+
+run_exec() {
+  if [[ ${1:-} != -- || $# -lt 2 ]]; then
+    printf 'Expected exec -- <command> [args...]\n' >&2
+
+    return 2
+  fi
+
+  shift
+
+  exec_guest "$@"
+}
+
+dispatch() {
+  local action=$1
+
+  shift
+
+  case ${action} in
     prepare)
-      prepare_guest "${limactl}" "${workspace}" "${lima_directory}" "${runner_directory}/${LIMA_ARCHIVE_NAME}"
+      prepare_guest \
+        "${limactl}" \
+        "${workspace}" \
+        "${lima_directory}"
       ;;
     run)
-      if (($# != 2)); then
-        printf 'Expected run <check>\n' >&2
-        return 2
-      fi
-      if [[ $2 == check ]]; then
-        exec_guest bash "${GUEST_CHECK_SCRIPT}" "$2" <<<"${ZIZMOR_GITHUB_TOKEN:-}"
-      else
-        exec_guest bash "${GUEST_CHECK_SCRIPT}" "$2"
-      fi
+      run_check "$@"
       ;;
     exec)
-      shift
-      if [[ ${1:-} != -- ]] || (($# < 2)); then
-        printf 'Expected exec -- <command> [args...]\n' >&2
-        return 2
-      fi
-      shift
-      exec_guest "$@"
+      run_exec "$@"
       ;;
     *)
-      printf 'Expected prepare, run <check>, or exec -- <command> [args...]\n' >&2
+      printf \
+        'Expected prepare, run <check>, or exec -- <command> [args...]\n' \
+        >&2
+
       return 2
       ;;
   esac
+}
+
+main() {
+  local runner_directory=${RUNNER_TEMP:?Expected runner directory}
+
+  local workspace=${GITHUB_WORKSPACE:?Expected GitHub Actions workspace}
+
+  local lima_directory="${runner_directory}/${LIMA_INSTALL_SUBDIRECTORY}"
+
+  local limactl="${lima_directory}/bin/limactl"
+
+  dispatch "${1:-prepare}" "${@:2}"
 }
 
 main "$@"

@@ -1,6 +1,6 @@
 tasks = {
   check = {
-    deps = ["~:repository-quality", "~:workflow-lint", "~:shell-format-check", "~:shell-lint", "~:shell-test"]
+    deps = ["~:repository-quality", "~:workflow-lint", "~:shell-format-check", "~:shell-style", "~:shell-lint", "~:shell-test"]
     script = "bash .config/golangci/tasks.sh check"
     options = {
       cache = false
@@ -26,6 +26,12 @@ tasks = {
   }
   shell-format-fix = {
     script = "bash .config/shell/quality.sh format-fix"
+    options = {
+      cache = false
+    }
+  }
+  shell-style = {
+    script = "bash .config/shell/quality.sh style-check"
     options = {
       cache = false
     }

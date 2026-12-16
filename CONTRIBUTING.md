@@ -196,15 +196,15 @@ The project uses:
 Start the development VM to install the pinned tools in the guest automatically.
 
 ```bash
-./dev-host.sh start
+./host.sh start
 ```
 
 Before submitting a pull request, run the relevant project checks:
 
 ```bash
-./dev-host.sh cmd:check
-./dev-host.sh cmd:verify
-./dev-host.sh build
+./tasks.sh check
+./tasks.sh verify
+./tasks.sh build
 ```
 
 The continuous integration workflow also runs the Go test suite.
@@ -212,7 +212,7 @@ The continuous integration workflow also runs the Go test suite.
 When changing license headers, copyright notices, or REUSE metadata, run:
 
 ```bash
-./dev-host.sh cmd:license-check
+./tasks.sh license-check
 ```
 
 Use the project's documented task runners rather than reproducing their implementation manually whenever practical.
@@ -1135,7 +1135,7 @@ When a file does not support suitable comments, use the project's established RE
 Run the license compliance check when modifying licensing information:
 
 ```bash
-./dev-host.sh cmd:license-check
+./tasks.sh license-check
 ```
 
 For further information, see:

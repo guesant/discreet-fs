@@ -18,31 +18,65 @@
 set -euo pipefail
 
 output=${1:?Expected output manifest path}
+
 mkdir -p .build
+
 temporary=$(mktemp -d "${PWD}/.build/reproduce.XXXXXXXX")
+
 export GOENV=off GOFLAGS='' GOTOOLCHAIN=local CGO_ENABLED=0 LC_ALL=C TZ=UTC
+
 export GOCACHE="${temporary}/build-cache" GOMODCACHE="${temporary}/module-cache"
+
 export GITHUB_ENV="${temporary}/env" GITHUB_OUTPUT="${temporary}/output"
+
 trap 'go clean -modcache && rm -rf -- "${temporary}"' EXIT
+
 # A clean workspace is required because Go embeds VCS status.
 changes=$(git status --porcelain)
+
 if [[ -n ${changes} ]]; then
   printf 'Build reproducibility requires a clean checkout.\n' >&2
+
   exit 1
 fi
 
 : >"${temporary}/hashes"
-for GOOS in linux windows darwin; do
-  for GOARCH in amd64 arm64; do
-    export GOOS GOARCH
-    bash .tools/package/common/build.sh
-    binary=.build/package/bin/discreetfs
-    if [[ ${GOOS} == windows ]]; then
-      binary+=.exe
-    fi
-    checksum=$(sha256sum "${binary}")
-    checksum=${checksum%% *}
-    printf '%s  %s-%s\n' "${checksum}" "${GOOS}" "${GOARCH}" >>"${temporary}/hashes"
+
+build_target() {
+  local target_os=$1 target_arch=$2 binary checksum
+
+  export GOOS=${target_os} GOARCH=${target_arch}
+
+  bash .tools/package/common/build.sh
+
+  binary=.build/package/bin/discreetfs
+
+  if [[ ${GOOS} == windows ]]; then
+    binary+=.exe
+  fi
+
+  checksum=$(sha256sum "${binary}")
+
+  checksum=${checksum%% *}
+
+  printf \
+    '%s  %s-%s\n' \
+    "${checksum}" \
+    "${GOOS}" \
+    "${GOARCH}" \
+    >>"${temporary}/hashes"
+}
+
+build_architectures() {
+  local target_os=$1 target_arch
+
+  for target_arch in amd64 arm64; do
+    build_target "${target_os}" "${target_arch}"
   done
+}
+
+for GOOS in linux windows darwin; do
+  build_architectures "${GOOS}"
 done
+
 cp -- "${temporary}/hashes" "${output}"

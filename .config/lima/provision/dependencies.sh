@@ -16,6 +16,18 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 set -eu
+
 export DEBIAN_FRONTEND=noninteractive
+
 apt-get update
-apt-get install -y --no-install-recommends ca-certificates curl git fuse3 python3
+
+apt-get \
+  install \
+  -y \
+  --no-install-recommends \
+  ca-certificates \
+  curl \
+  fish \
+  git \
+  fuse3 \
+  python3

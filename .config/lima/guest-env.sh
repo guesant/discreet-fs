@@ -19,15 +19,33 @@ set -euo pipefail
 
 case ${1:-} in
   prepare)
-    sh .config/lima/provision/shell.sh
+    if ! command -v fish >/dev/null; then
+      sudo apt-get update
+
+      sudo \
+        apt-get \
+        install \
+        -y \
+        --no-install-recommends \
+        fish
+    fi
+
     set -- true
     ;;
-  exec) shift ;;
+  exec)
+    shift
+    ;;
   *)
     printf 'Expected prepare or exec <command> [args...]\n' >&2
+
     exit 2
     ;;
 esac
 
 mkdir -p -- .cache/moon
-exec mise exec -- "$@"
+
+exec \
+  mise \
+  exec \
+  -- \
+  "$@"

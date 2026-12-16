@@ -17,51 +17,123 @@
 
 set -euo pipefail
 
-main() (
-  local mode=${1:?Expected apply or check}
+validate_mode() {
+  local mode=$1
+
   case ${mode} in
     apply | check) ;;
     *)
-      printf 'Unknown license header command: %s\n' "${mode}" >&2; exit 2
+      printf 'Unknown license header command: %s\n' "${mode}" >&2
+
+      return 2
       ;;
   esac
+}
 
-  local template=.config/license/gpl-header.txt
-  local -a files=()
-  local path comment lines status
-  manifest=
+collect_files() {
+  local manifest=$1 path
 
-  manifest=$(mktemp)
-  trap 'rm -f -- "$manifest"' EXIT
-  git ls-files -z --cached --others --exclude-standard --deduplicate -- '*.go' '*.sh' >"${manifest}"
-  while IFS= read -r -d '' path; do
+  git \
+    ls-files \
+    -z \
+    --cached \
+    --others \
+    --exclude-standard \
+    --deduplicate \
+    -- \
+    '*.go' \
+    '*.sh' >"${manifest}"
+
+  while IFS= read \
+    -r \
+    -d \
+    '' \
+    path; do
     if [[ -f ${path} && ! -L ${path} ]]; then
       files+=("${path}")
     fi
   done <"${manifest}"
+}
 
-  if [[ ${mode} == apply && ${#files[@]} -gt 0 ]]; then
-    addlicense -f "${template}" -- "${files[@]}"
+check_file_header() {
+  local path=$1 comment=$2 lines=$3
+
+  local expected_header actual_header
+
+  expected_header=$(awk \
+    -v \
+    prefix="${comment}" \
+    '{ print prefix (length ? " " $0 : "") }' \
+    "${template}")
+
+  actual_header=$(awk \
+    -v \
+    lines="${lines}" \
+    'NR == 1 && /^#!/ { next } { print; if (++count == lines) exit }' \
+    "./${path}")
+
+  if [[ ${expected_header} != "${actual_header}" ]]; then
+    printf \
+      '%s: expected the complete GPL notice at the top of the file\n' \
+      "${path}" >&2
+
+    return 1
   fi
+}
+
+check_headers() {
+  local template=$1 lines path comment status=0
 
   lines=$(wc -l <"${template}")
-  status=0
+
   for path in "${files[@]}"; do
     case ${path} in
-      *.go) comment=// ;;
-      *.sh) comment='#' ;;
-      *) continue ;;
+      *.go)
+        comment=//
+        ;;
+      *.sh)
+        comment='#'
+        ;;
+      *)
+        continue
+        ;;
     esac
 
-    local expected_header actual_header
-    expected_header=$(awk -v prefix="${comment}" '{ print prefix (length ? " " $0 : "") }' "${template}")
-    actual_header=$(awk -v lines="${lines}" 'NR == 1 && /^#!/ { next } { print; if (++count == lines) exit }' "./${path}")
-    if [[ ${expected_header} != "${actual_header}" ]]; then
-      printf '%s: expected the complete GPL notice at the top of the file\n' "${path}" >&2
+    # shellcheck disable=SC2310
+    # Continue checking files to report all missing headers.
+    check_file_header "${path}" "${comment}" "${lines}" ||
       status=1
-    fi
   done
-  exit "${status}"
+
+  return "${status}"
+}
+
+main() (
+  local mode=${1:?Expected apply or check}
+
+  local template=.config/license/gpl-header.txt
+
+  local manifest
+
+  local -a files=()
+
+  validate_mode "${mode}"
+
+  manifest=$(mktemp)
+
+  trap 'rm -f -- "${manifest}"' EXIT
+
+  collect_files "${manifest}"
+
+  if [[ ${mode} == apply && ${#files[@]} -gt 0 ]]; then
+    addlicense \
+      -f \
+      "${template}" \
+      -- \
+      "${files[@]}"
+  fi
+
+  check_headers "${template}"
 )
 
 main "$@"

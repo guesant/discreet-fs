@@ -17,40 +17,118 @@
 
 set -euo pipefail
 
-main() (
-  local mode=${1:-}
-  local file
-  local -a scripts=()
+collect_scripts() {
+  local manifest=$1 file
 
-  manifest=$(mktemp)
-  trap 'rm -f -- "${manifest}"' EXIT
-  git ls-files --cached --others --exclude-standard --deduplicate -z -- '*.sh' '*.command' >"${manifest}"
+  git \
+    ls-files \
+    --cached \
+    --others \
+    --exclude-standard \
+    --deduplicate \
+    -z \
+    -- \
+    '*.sh' \
+    '*.command' >"${manifest}"
 
-  while IFS= read -r -d '' file; do
+  while IFS= read \
+    -r \
+    -d \
+    '' \
+    file; do
     if [[ -f ${file} && ! -L ${file} ]]; then
       scripts+=("./${file}")
     fi
   done <"${manifest}"
-  rm -f -- "${manifest}"
-  trap - EXIT
+}
+
+dispatch() {
+  local mode=$1 project_root=$2 shellstyle_binary=$3
+
+  shift 3
 
   if ((${#scripts[@]} == 0)); then
     return 0
   fi
 
   case ${mode} in
-    format-check) shfmt -d "${scripts[@]}" ;;
-    format-fix) shfmt -w "${scripts[@]}" ;;
-    lint-check) shellcheck --enable=all --severity=style "${scripts[@]}" ;;
-    fix)
-      shfmt -w "${scripts[@]}"
-      shellcheck --enable=all --severity=style "${scripts[@]}"
+    format-check | format-fix | fix)
+      format_scripts "${mode}" "${project_root}" "${shellstyle_binary}"
+      ;;
+    style-check)
+      build_shellstyle "${project_root}" "${shellstyle_binary}"
+
+      "${shellstyle_binary}" "${scripts[@]}"
+      ;;
+    lint-check)
+      lint_scripts
       ;;
     *)
       printf 'Unknown Shell quality task: %s\n' "${mode}" >&2
+
       return 2
       ;;
   esac
-)
+}
+
+format_scripts() {
+  local mode=$1 project_root=$2 shellstyle_binary=$3
+
+  if [[ ${mode} == format-check ]]; then
+    shfmt -d "${scripts[@]}"
+
+    return
+  fi
+
+  shfmt -w "${scripts[@]}"
+
+  build_shellstyle "${project_root}" "${shellstyle_binary}"
+
+  "${shellstyle_binary}" --fix "${scripts[@]}"
+
+  if [[ ${mode} == fix ]]; then
+    lint_scripts
+  fi
+}
+
+build_shellstyle() {
+  local project_root=$1 shellstyle_binary=$2
+
+  go \
+    -C \
+    "${project_root}" \
+    build \
+    -o \
+    "${shellstyle_binary}" \
+    ./.tools/shellstyle
+}
+
+lint_scripts() {
+  shellcheck \
+    --external-sources \
+    --enable=all \
+    --severity=style \
+    "${scripts[@]}"
+}
+
+main() {
+  local mode=${1:-} project_root
+
+  local manifest shellstyle_binary
+
+  project_root=$(cd -- "${BASH_SOURCE[0]%/*}/../.." && pwd)
+
+  manifest=$(mktemp)
+
+  shellstyle_binary=$(mktemp)
+
+  scripts=()
+
+  trap 'rm -f -- "${manifest:-}" "${shellstyle_binary:-}"' EXIT
+
+  collect_scripts "${manifest}"
+
+  dispatch "${mode}" "${project_root}" "${shellstyle_binary}"
+}
 
 main "$@"

@@ -16,5 +16,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 set -eu
+
 /usr/local/bin/mise --version
+
 /usr/local/bin/moon --version

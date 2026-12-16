@@ -21,35 +21,67 @@ write_summary() {
   local required_result=$1 advisory_result=$2
 
   printf '## CI results\n\n'
+
   printf -- '- Required checks: **%s**\n' "${required_result}"
+
   printf -- '- Go module tidy (advisory): **%s**\n' "${advisory_result}"
 }
 
 main() {
   local required_result=${REQUIRED_RESULT:?Missing required checks result}
+
   local advisory_result=${ADVISORY_RESULT:?Missing module tidy result}
+
   local summary_file=${GITHUB_STEP_SUMMARY:?Missing GitHub step summary path}
 
   write_summary "${required_result}" "${advisory_result}" >>"${summary_file}"
 
   if [[ ${advisory_result} != success ]]; then
-    printf '::warning::Go module tidy advisory ended with %s. See its job log.\n' "${advisory_result}"
+    printf \
+      '::warning::Go module tidy advisory ended with %s. See its job log.\n' \
+      "${advisory_result}"
   fi
 
+  validate_dependency_review "${summary_file}"
+
+  validate_required_result "${required_result}"
+}
+
+validate_dependency_review() {
+  local summary_file=$1
+
   local event=${CI_EVENT:?Missing CI event}
-  local review_result=${DEPENDENCY_REVIEW_RESULT:?Missing Dependency Review result}
+
+  local review_result=${DEPENDENCY_REVIEW_RESULT:?Missing review result}
+
   local expected_review=skipped
+
   if [[ ${event} == pull_request ]]; then
     expected_review=success
   fi
-  printf -- '- Dependency Review: **%s**\n' "${review_result}" >>"${summary_file}"
+
+  printf \
+    -- '- Dependency Review: **%s**\n' \
+    "${review_result}" \
+    >>"${summary_file}"
+
   if [[ ${review_result} != "${expected_review}" ]]; then
-    printf '::error::Unexpected Dependency Review result: %s.\n' "${review_result}"
+    printf \
+      '::error::Unexpected Dependency Review result: %s.\n' \
+      "${review_result}"
+
     return 1
   fi
+}
+
+validate_required_result() {
+  local required_result=$1
 
   if [[ ${required_result} != success ]]; then
-    printf '::error::All required checks must succeed. Matrix result: %s.\n' "${required_result}"
+    printf \
+      '::error::All required checks must succeed. Matrix result: %s.\n' \
+      "${required_result}"
+
     return 1
   fi
 }
