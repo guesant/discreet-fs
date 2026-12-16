@@ -20,11 +20,10 @@ set -euo pipefail
 output=${1:?Expected output manifest path}
 mkdir -p .build
 temporary=$(mktemp -d "${PWD}/.build/reproduce.XXXXXXXX")
-trap 'rm -rf -- "${temporary}"' EXIT
-
 export GOENV=off GOFLAGS='' GOTOOLCHAIN=local CGO_ENABLED=0 LC_ALL=C TZ=UTC
 export GOCACHE="${temporary}/build-cache" GOMODCACHE="${temporary}/module-cache"
 export GITHUB_ENV="${temporary}/env" GITHUB_OUTPUT="${temporary}/output"
+trap 'go clean -modcache && rm -rf -- "${temporary}"' EXIT
 # A clean workspace is required because Go embeds VCS status.
 changes=$(git status --porcelain)
 if [[ -n ${changes} ]]; then
