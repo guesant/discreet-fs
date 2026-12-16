@@ -79,10 +79,10 @@ new analysis still matches the existing category.
 
 [Renovate](https://github.com/guesant/discreet-fs/blob/main/.github/renovate.json) tracks Go modules and toolchain pins,
 Mise tools and lockfile, GitHub Actions, and runner labels. The configuration
-requires a seven-day release age for normal updates, including Go patch
-updates eligible for pull request automerge. Automerge still depends on GitHub
-checks and repository policy. Updates Renovate identifies as vulnerability fixes
-skip the waiting period. The remaining updates require review.
+requires a seven-day release age for normal updates. Patch updates are eligible
+for pull request automerge after that period; other updates require review.
+Automerge still depends on GitHub checks and repository policy. Updates Renovate
+identifies as vulnerability fixes skip the waiting period.
 For Lima, Mise, and Moon bootstrap updates, review the tag and SHA-256 for the
 exact archive together. Update the Debian Generic image URL and SHA-512 digest
 together using Debian's published checksums. Guest APT packages follow the

@@ -3,6 +3,7 @@
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "automerge": false,
   "platformAutomerge": true,
+  "rebaseWhen": "behind-base-branch",
   "minimumReleaseAge": "7 days",
   "separateMinorPatch": true,
   "packageRules": [
@@ -14,6 +15,11 @@
       "matchManagers": ["gomod"],
       "matchDepTypes": ["indirect"],
       "enabled": true
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "automergeType": "pr"
     },
     {
       "matchManagers": ["gomod"],
