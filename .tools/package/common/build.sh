@@ -41,8 +41,12 @@ if [[ ${GOOS} == windows ]]; then
 fi
 
 name="discreetfs${edition}-${build_version//+/-}-${GOOS}-${GOARCH}"
+export LC_ALL=C TZ=UTC
+umask 022
 mkdir -p .build/package/{bin,dist}
-go build -trimpath -ldflags "-s -w -X github.com/guesant/discreet-fs/src/internal/bootstrap.Version=${build_version}" \
+go build -mod=readonly -trimpath -buildvcs=true -ldflags "-s -w -X github.com/guesant/discreet-fs/src/internal/bootstrap.Version=${build_version}" \
   -o ".build/package/bin/discreetfs${extension}" ./src/cmd/discreetfs
 printf 'PACKAGE_VERSION=%s\nPACKAGE_NAME=%s\n' "${version}" "${name}" >>"${GITHUB_ENV}"
+epoch=$(git show -s --format=%ct HEAD)
+printf 'SOURCE_DATE_EPOCH=%s\n' "${epoch}" >>"${GITHUB_ENV}"
 printf 'name=%s\n' "${name}" >>"${GITHUB_OUTPUT}"

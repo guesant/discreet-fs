@@ -62,7 +62,8 @@ uses the Shortest Unique Prefix, so with this same set of names Amber opens at
 
 ## Quick start
 
-[Install DiscreetFS](docs/getting-started/installation.md), then preview a
+[Verify the release](docs/security/release-verification.md) and
+[install DiscreetFS](docs/getting-started/installation.md), then preview a
 directory you want to organize.
 
 ```bash

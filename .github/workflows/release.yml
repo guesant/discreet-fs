@@ -1,0 +1,221 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  reference:
+    name: Validate the release reference
+    if: >-
+      github.repository == 'guesant/discreet-fs' &&
+      github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read  # Query CI for the tagged commit.
+    outputs:
+      commit: ${{ steps.reference.outputs.commit }}
+      sboms: ${{ steps.matrix.outputs.sboms }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+        env:
+          GIT_DEFAULT_HASH: sha256
+      - id: reference
+        name: Validate tag, main ancestry and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .tools/release/reference.sh
+      - id: matrix
+        name: Resolve release inventory
+        run: python3 .tools/release/assets.py matrix "${GITHUB_REF_NAME}"
+
+  package:
+    needs: reference
+    permissions:
+      contents: read
+      id-token: write  # Authenticate build provenance.
+      attestations: write  # Publish build provenance.
+    uses: $/.github/workflows/package.yml
+
+  reproducibility:
+    needs: reference
+    permissions:
+      contents: read
+    uses: $/.github/workflows/reproducibility.yml
+
+  attest-sbom:
+    name: Attest package SPDX
+    needs: [reference, package]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write  # Authenticate SPDX attestations.
+      attestations: write  # Publish SPDX attestations.
+      contents: read  # Read repository metadata for attestations.
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.reference.outputs.sboms) }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: ${{ matrix.target }}
+          path: build
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        id: attest
+        with:
+          subject-path: build/${{ matrix.package }}
+          sbom-path: build/${{ matrix.package }}.spdx.json
+      - name: Export SBOM bundle
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+          PACKAGE: ${{ matrix.package }}
+        run: cp -- "${BUNDLE_PATH}" "${PACKAGE}.sbom.sigstore.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sbom-${{ matrix.package }}
+          path: ${{ matrix.package }}.sbom.sigstore.json
+          if-no-files-found: error
+
+  collect:
+    name: Collect and scan release assets
+    needs: [package, attest-sbom, reproducibility]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+        env:
+          GIT_DEFAULT_HASH: sha256
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          pattern: discreetfs-*
+          path: builds
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          pattern: sbom-*
+          path: sbom-evidence
+      - name: Validate inventory and generate checksum manifests
+        run: python3 .tools/release/assets.py collect "${GITHUB_REF_NAME}"
+      - name: Scan release SBOMs
+        run: python3 .tools/release/scan.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: unsigned-release
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+
+  sign:
+    name: Sign checksum manifests
+    needs: collect
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write  # Authenticate to Sigstore.
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: unsigned-release
+          path: release
+      - name: Sign global checksum manifests
+        run: |
+          for manifest in release/SHA256SUMS release/SHA512SUMS; do
+            cosign sign-blob --yes --bundle "${manifest}.sigstore.json" "${manifest}"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: checksum-signatures
+          path: release/SHA*SUMS.sigstore.json
+          if-no-files-found: error
+
+  verify:
+    name: Verify release evidence
+    needs: [reference, sign]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      attestations: read  # Verify artifact attestations.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+        env:
+          GIT_DEFAULT_HASH: sha256
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: unsigned-release
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: checksum-signatures
+          path: signatures
+      - name: Verify exact assets, signatures and attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ needs.reference.outputs.commit }}
+        run: |
+          for manifest in SHA256SUMS SHA512SUMS; do
+            bundle="${manifest}.sigstore.json"
+            test ! -e "release/${bundle}"
+            mv -- "signatures/${bundle}" "release/${bundle}"
+          done
+          rmdir signatures
+          python3 .tools/release/verify.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: verified-release
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish immutable release
+    if: github.event_name == 'push'
+    needs: [reference, verify]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: write  # Manage the release draft and publish validated assets.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+        env:
+          GIT_DEFAULT_HASH: sha256
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: verified-release
+          path: release
+      - name: Publish verified draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ needs.reference.outputs.commit }}
+          IMMUTABLE_RELEASES_CONFIGURED: ${{ vars.IMMUTABLE_RELEASES_CONFIGURED }}
+        run: |
+          if [[ ${IMMUTABLE_RELEASES_CONFIGURED} != true ]]; then
+            printf 'Enable Immutable Releases and set IMMUTABLE_RELEASES_CONFIGURED=true.\n' >&2
+            exit 1
+          fi
+          python3 .tools/release/publish.py

@@ -27,7 +27,10 @@ main() {
   case ${1:-} in
     build | verify) exec moon run "discreetfs:$1" ;;
     check | workflow-lint) run_quality_checks "$1" ;;
-    test) exec go test ./... ./.tools/gostyle ;;
+    test)
+      PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .tools/release -p 'test_*.py'
+      exec go test ./... ./.tools/gostyle
+      ;;
     security) exec moon run discreetfs:security-check ;;
 
     *)

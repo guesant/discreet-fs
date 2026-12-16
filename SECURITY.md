@@ -22,6 +22,9 @@ This document describes the project's security scope, vulnerability reporting pr
 - [Security improvements](#security-improvements)
 - [Response expectations](#response-expectations)
 
+Release verification instructions are available in the
+[release verification guide](docs/security/release-verification.md).
+
 ## Reporting a vulnerability
 
 If you believe you have discovered a security vulnerability, please report it privately using [GitHub Private Vulnerability Reporting](https://github.com/guesant/discreet-fs/security/advisories/new).

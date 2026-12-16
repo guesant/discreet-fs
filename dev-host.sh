@@ -32,7 +32,7 @@ Usage: ./dev-host.sh COMMAND
   cmd:mod-tidy       Check whether go.mod and go.sum are tidy
   build              Build DiscreetFS in the guest
   run [ARGS...]      Build and run DiscreetFS in the guest
-  test               Run the Go tests in the guest
+  test               Run the Go and release infrastructure tests in the guest
   --help             Show this help
 
 Examples:
@@ -175,7 +175,7 @@ main() {
     run)
       exec_guest /bin/bash -c 'moon run discreetfs:build && exec .build/discreetfs "$@"' bash "$@"
       ;;
-    test) exec_guest go test ./... ./.tools/gostyle ;;
+    test) exec_guest bash .config/lima/guest-check.sh test ;;
     *) return 2 ;;
   esac
 }
