@@ -19,6 +19,8 @@ set -euo pipefail
 
 : "${GOARCH:?}" "${PACKAGE_NAME:?}"
 
+export LC_ALL=C TZ=UTC
+umask 022
 root=.build/package
 GOBIN="${PWD}/${root}/tools" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
 nfpm="${root}/tools/nfpm"
@@ -32,8 +34,15 @@ mkdir -p "${portable}"
 install -m 755 "${root}/bin/discreetfs" "${portable}/discreetfs"
 cp LICENSES/GPL-3.0-or-later.txt "${portable}/LICENSE.txt"
 cp docs/getting-started/installation.md "${portable}/INSTALL.md"
-tar -czf "${root}/dist/${PACKAGE_NAME}.tar.gz" -C "${root}" "${PACKAGE_NAME}"
-(cd "${root}" && zip -qr "dist/${PACKAGE_NAME}.zip" "${PACKAGE_NAME}")
+chmod 644 "${portable}/LICENSE.txt" "${portable}/INSTALL.md"
+find "${portable}" -exec touch -d "@${SOURCE_DATE_EPOCH:?}" {} +
+tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner \
+  -cf - -C "${root}" "${PACKAGE_NAME}" | gzip -n >"${root}/dist/${PACKAGE_NAME}.tar.gz"
+(
+  cd "${root}"
+  zip -Xq "dist/${PACKAGE_NAME}.zip" "${PACKAGE_NAME}/" \
+    "${PACKAGE_NAME}/INSTALL.md" "${PACKAGE_NAME}/LICENSE.txt" "${PACKAGE_NAME}/discreetfs"
+)
 
 mkdir -p "${root}/tar-test" "${root}/zip-test"
 tar -xzf "${root}/dist/${PACKAGE_NAME}.tar.gz" -C "${root}/tar-test"
@@ -75,4 +84,13 @@ if [[ -r /dev/fuse && -w /dev/fuse ]] && command -v fusermount3 >/dev/null; then
   trap - EXIT
 else
   printf '::notice::FUSE mount smoke test requires /dev/fuse and fusermount3.\n'
+fi
+
+if [[ ${GITHUB_REF_TYPE:-} == tag ]]; then
+  sudo apt-get update -qq
+  sudo apt-get install -y --no-install-recommends rpm2cpio cpio
+  mkdir -p "${root}/deb-test" "${root}/rpm-test"
+  dpkg-deb -x "${root}/dist/${PACKAGE_NAME}.deb" "${root}/deb-test"
+  rpm2cpio "${root}/dist/${PACKAGE_NAME}.rpm" |
+    (cd "${root}/rpm-test" && cpio --extract --make-directories --quiet --no-absolute-filenames)
 fi

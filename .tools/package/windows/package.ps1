@@ -32,6 +32,9 @@ foreach ($attempt in 1..2) {
     & "$installDir/discreetfs.exe" --version
     if ($LASTEXITCODE -ne 0) { throw 'Installed executable failed' }
 }
+if ($env:GITHUB_REF_TYPE -eq 'tag') {
+    Copy-Item -Recurse $installDir "$root/setup-test"
+}
 $process = Start-Process -FilePath "$installDir/uninstall.exe" -ArgumentList '/S' -Wait -PassThru
 if ($process.ExitCode -ne 0 -or (Test-Path "$installDir/discreetfs.exe")) {
     throw 'Uninstallation failed'

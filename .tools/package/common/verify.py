@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Smoke-test the staged CLI or write checksums for the final packages."""
+"""Smoke-test the staged CLI."""
 
-import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -16,6 +15,12 @@ def smoke_test(root: Path) -> None:
     binary = root / "bin" / ("discreetfs.exe" if windows else "discreetfs")
     version = subprocess.check_output([binary, "--version"], text=True)
     assert ("(preview)" in version) == preview, version
+    if os.environ.get("GITHUB_REF_TYPE") == "tag":
+        expected = f'discreetfs version {os.environ["PACKAGE_VERSION"]}'
+        if preview:
+            expected += " (preview)"
+        if version.strip() != expected:
+            raise ValueError(f"Expected {expected!r}, received {version.strip()!r}")
     subprocess.run([binary, "--help"], check=True)
     with tempfile.TemporaryDirectory(prefix="discreetfs smoke ") as directory:
         (Path(directory) / "smoke-folder").mkdir()
@@ -28,23 +33,5 @@ def smoke_test(root: Path) -> None:
             assert "unavailable in this preview" in result.stderr, result.stderr
 
 
-def checksums(root: Path) -> None:
-    directory = root / "dist"
-    name = os.environ["PACKAGE_NAME"]
-    if sys.platform == "linux":
-        suffixes = (".deb", ".rpm", ".tar.gz", ".zip")
-    elif sys.platform == "darwin":
-        suffixes = (".app.zip", ".dmg")
-    else:
-        suffixes = ("-portable.exe", "-setup.exe", ".zip")
-    with (directory / "SHA256SUMS").open("w", encoding="ascii", newline="\n") as output:
-        for suffix in sorted(suffixes):
-            file = directory / (name + suffix)
-            with file.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            print(f"{digest}  {file.name}", file=output)
-
-
 if __name__ == "__main__":
-    staging = Path(".build/package")
-    {"smoke": smoke_test, "checksums": checksums}[sys.argv[1]](staging)
+    smoke_test(Path(".build/package"))

@@ -64,6 +64,16 @@
     },
     {
       "customType": "regex",
+      "managerFilePatterns": ["/^\\.tools\\/release\\/syft\\.py$/"],
+      "matchStrings": [
+        "SYFT_VERSION = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"\\r?\\nSYFT_CHECKSUMS_SHA256 = \"(?<currentDigest>[a-f0-9]{64})\""
+      ],
+      "packageNameTemplate": "anchore/syft",
+      "datasourceTemplate": "custom.SYFT",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": ["/^\\.tools\\/package\\/linux\\/package\\.sh$/"],
       "matchStrings": [
         "go install github\\.com/goreleaser/nfpm/v2/cmd/nfpm@(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
@@ -103,6 +113,13 @@
     }
   ],
   "customDatasources": {
+    "SYFT": {
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/{{packageName}}/releases?per_page=100",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [$[draft = false and prerelease = false and $contains(tag_name, /^v[0-9]+\\.[0-9]+\\.[0-9]+$/)].($version := $substring(tag_name, 1); $asset := assets[name = (\"syft_\" & $version & \"_checksums.txt\") and $type(digest) = \"string\" and $contains(digest, /^sha256:[a-f0-9]{64}$/)]; $count($asset) = 1 ? {\"version\": $version, \"digest\": $substring($asset.digest, 7), \"releaseTimestamp\": published_at} : undefined)]}"
+      ]
+    },
     "LIMA": {
       "defaultRegistryUrlTemplate": "https://api.github.com/repos/lima-vm/lima/releases?per_page=100",
       "format": "json",

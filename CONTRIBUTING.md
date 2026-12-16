@@ -1237,6 +1237,8 @@ Reasonable follow-up is welcome, but avoid repeated requests for immediate revie
 
 ## Maintainer responsibilities
 
+See the [release supply chain guide](docs/security/supply-chain.md) for repository setup and publication.
+
 Contribution standards should apply consistently to maintainers and external contributors.
 
 Maintainers are encouraged to:

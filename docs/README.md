@@ -17,6 +17,12 @@ DiscreetFS organizes existing directories into virtual prefix trees.
 - [Privacy and limitations](concepts/privacy.md) explains what a projection exposes and what writable mounts can change.
 - [Project status and roadmap](project/roadmap.md) tracks available workflows and planned work.
 
+## Release security
+
+- [Verify release assets](security/release-verification.md) with signed checksums and attestations.
+- [Release supply chain](security/supply-chain.md) describes the process and repository setup.
+- [Reproduce Go binaries](security/reproducible-builds.md) with separate clean builds.
+
 ## Look up technical details
 
 - [CLI reference](reference/cli.md) covers commands, flags, and output formats.

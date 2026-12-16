@@ -1,3 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
 # SPDX-License-Identifier: GPL-3.0-or-later
 * @guesant
+/.github/workflows/ @guesant
+/.config/github/ @guesant
+/.tools/package/ @guesant
+/.tools/release/ @guesant

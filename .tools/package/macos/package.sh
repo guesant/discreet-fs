@@ -51,3 +51,8 @@ mountpoint=$(mktemp -d)
 hdiutil attach "${root}/dist/${PACKAGE_NAME}.dmg" -readonly -nobrowse -mountpoint "${mountpoint}"
 trap 'hdiutil detach "${mountpoint}" && rmdir "${mountpoint}"' EXIT
 "${mountpoint}/DiscreetFS Preview.app/Contents/MacOS/discreetfs" --version
+
+if [[ ${GITHUB_REF_TYPE:-} == tag ]]; then
+  mkdir -p "${root}/dmg-test"
+  ditto "${mountpoint}/DiscreetFS Preview.app" "${root}/dmg-test/DiscreetFS Preview.app"
+fi

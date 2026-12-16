@@ -1,16 +1,10 @@
 # Install DiscreetFS
 
-Download the artifact for your OS and architecture from a successful
-[Package installers run](https://github.com/guesant/discreet-fs/actions/workflows/package.yml).
-Each download contains the packages for one target and a `SHA256SUMS` file.
-
-Packages built from a version tag have a GitHub build provenance attestation.
-After extracting the downloaded artifact, verify the package you plan to install
-by replacing `PACKAGE` with its filename.
-
-```bash
-gh attestation verify ./PACKAGE --repo guesant/discreet-fs
-```
+Download the package for your OS and architecture from
+[GitHub Releases](https://github.com/guesant/discreet-fs/releases).
+Use the [release verification guide](../security/release-verification.md)
+to authenticate the signed checksum manifests and verify your download
+before installing.
 
 ## Platform support
 
@@ -20,16 +14,9 @@ gh attestation verify ./PACKAGE --repo guesant/discreet-fs
 | macOS | APP in ZIP, DMG | Preview | Planned |
 | Windows | Setup EXE, portable EXE, ZIP | Preview | Planned |
 
-Before installing, compare the checksum with its entry in `SHA256SUMS`.
 Run the executable without arguments in an interactive terminal to open the TUI.
 
 ### Linux
-
-Verify the download.
-
-```bash
-sha256sum -c SHA256SUMS
-```
 
 For the DEB, replace `PACKAGE` with the package's filename stem.
 
@@ -57,12 +44,6 @@ may prohibit mounting even when the device exists.
 
 ### macOS
 
-Verify the download.
-
-```bash
-shasum -a 256 -c SHA256SUMS
-```
-
 Extract the APP from its ZIP or open the DMG and drag the app to Applications.
 Double-click the app to open the TUI in Terminal. For CLI use, run the following
 from inside the bundle.
@@ -74,13 +55,6 @@ Contents/MacOS/discreetfs
 The app is ad hoc signed without notarization, so Gatekeeper may block it.
 
 ### Windows
-
-Replace `FILE` with the downloaded file and compare the result with the entry
-in `SHA256SUMS`.
-
-```powershell
-Get-FileHash -Algorithm SHA256 FILE
-```
 
 Run the portable EXE from PowerShell or run the setup
 EXE and open **DiscreetFS Preview** from the Start menu. Setup installs for
