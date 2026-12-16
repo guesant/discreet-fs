@@ -111,12 +111,23 @@ The [Renovate workflow](https://github.com/guesant/discreet-fs/blob/main/.github
 
 ## Shell readability report
 
-Run `./tasks.sh shell-style` to check Bash and POSIX scripts in the
-checkout. The analyzer reports the file, line, column, rule ID, and message.
+Run this command to check Bash and POSIX scripts in the checkout:
+
+```bash
+./tasks.sh shell-style
+```
+
+The analyzer reports the file, line, column, rule ID, and message.
 It checks layout, embedded programs, size, complexity, nesting, numbered
 parameters, and pipeline length using the same parser family as shfmt.
 
 The analyzer also requires an empty line between sibling commands. Run
-`./tasks.sh format-fix` to apply that spacing automatically alongside shfmt;
-the fix preserves comments and existing line endings. `./tasks.sh check`
-runs the readability analyzer, ShellCheck, shfmt, and behavior tests.
+these commands to apply that spacing automatically alongside shfmt and run
+the checks; the fix preserves comments and existing line endings.
+
+```bash
+./tasks.sh format-fix
+./tasks.sh check
+```
+
+The check runs the readability analyzer, ShellCheck, shfmt, and behavior tests.

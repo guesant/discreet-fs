@@ -59,6 +59,8 @@ format_json_files() {
 }
 
 run_markup_checks() {
+  python3 .config/quality/check-markdown-shell.py
+
   check_files \
     yamllint \
     ':(glob)**/*.y*ml' \

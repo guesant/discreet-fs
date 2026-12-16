@@ -9,7 +9,12 @@ use `v1.0.0`. Replace the version and filenames for the release you select.
 ## Integrity and workflow signature
 
 Download the assets from the [GitHub releases page](https://github.com/guesant/discreet-fs/releases)
-or with `gh release download v1.0.0 -R guesant/discreet-fs` in an empty
+or run this in an empty directory:
+
+```bash
+gh release download v1.0.0 -R guesant/discreet-fs
+```
+
 directory. The global manifests cover packages, SPDX documents and GitHub
 attestation bundles. Download the entire asset set to run either manifest
 check in full. Cosign verifies the manifest itself and the identity that
@@ -52,9 +57,21 @@ foreach ($algorithm in 'SHA256', 'SHA512') {
 }
 ```
 
-For one asset on Linux or macOS, run `sha256sum FILE` or `shasum -a 256 FILE`
+For one asset, run one of these commands on Linux or macOS:
+
+```bash
+sha256sum FILE
+shasum -a 256 FILE
+```
+
 and compare its digest and exact filename against the verified manifest.
-Use `sha512sum FILE` or `shasum -a 512 FILE` to make the equivalent SHA-512
+Use one of these commands to make the equivalent SHA-512
+
+```bash
+sha512sum FILE
+shasum -a 512 FILE
+```
+
 comparison. An unauthenticated checksum can be changed alongside the
 download.
 
@@ -88,7 +105,11 @@ Compare the returned predicate with the distributed SPDX document as JSON.
 If the objects differ, treat that document as unverified. Inspect the
 `packages` array for package names, versions, declared licenses and
 external references. Compare the module inventory with
-`go version -m PATH_TO_EXTRACTED_BINARY` where the Go toolchain is available.
+the following command where the Go toolchain is available:
+
+```bash
+go version -m PATH_TO_EXTRACTED_BINARY
+```
 The evidence associates bytes, workflow identity, and reported composition.
 Code review and vulnerability analysis answer different questions.
 
@@ -98,10 +119,21 @@ While online, obtain the assets and bundles, record the tag and commit
 through a trusted channel, and obtain current verification roots from
 the official [Sigstore configuration](https://docs.sigstore.dev/cosign/system_config/custom_components/)
 and [GitHub offline verification instructions](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline).
-Use `gh attestation trusted-root > github-trusted-root.jsonl` and retain
+Run this command and retain
+
+```bash
+gh attestation trusted-root > github-trusted-root.jsonl
+```
+
 the result independently of the downloaded assets. Supply
 `--custom-trusted-root github-trusted-root.jsonl` with the local bundle
-when invoking `gh attestation verify` offline. Cosign can verify its
+when invoking the GitHub CLI offline:
+
+```bash
+gh attestation verify --custom-trusted-root github-trusted-root.jsonl
+```
+
+Cosign can verify its
 retained bundles with `--trusted-root` and a trusted Sigstore root file.
 The root material must cover the certificate, log and signing-time
 verification keys applicable at signing time.
