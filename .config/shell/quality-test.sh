@@ -65,7 +65,9 @@ check_guest_command_forwarding() (
   export RUNNER_TEMP="${test_directory}/runner temp"
   export GITHUB_WORKSPACE="${test_directory}/workspace with spaces"
   local fake_lima="${RUNNER_TEMP}/lima/bin"
-  mkdir -p "${fake_lima}"
+  mkdir -p "${fake_lima}" "${GITHUB_WORKSPACE}/.config/lima"
+  cp -- "${project}/.config/lima/guest-env.sh" "${GITHUB_WORKSPACE}/.config/lima/"
+  printf '[env]\nLIMA_TEST_VALUE = "guest environment"\n' >"${GITHUB_WORKSPACE}/mise.toml"
 
   cat >"${fake_lima}/limactl" <<'STUB'
 #!/bin/sh
@@ -75,6 +77,7 @@ test "$2" = "--workdir=${GITHUB_WORKSPACE}"
 test "$3" = discreetfs-ci
 test "$4" = --
 shift 4
+cd -- "${GITHUB_WORKSPACE}"
 exec "$@"
 STUB
   chmod +x -- "${fake_lima}/limactl"
@@ -83,26 +86,26 @@ STUB
   printf '%s\n' 'stdin with spaces' |
     bash "${project}/.config/lima/ci.sh" exec -- sh -c '
       IFS= read -r input
-      test "${input}" = "stdin with spaces" && test "$1" = "argument with spaces" || exit 1
+      test "${input}" = "stdin with spaces" &&
+        test "$1" = "argument with spaces" &&
+        test -z "$2" &&
+        test "${LIMA_TEST_VALUE}" = "guest environment" || exit 1
       exit 37
-    ' sh 'argument with spaces' || guest_status=$?
+    ' sh 'argument with spaces' '' || guest_status=$?
   [[ ${guest_status} == 37 ]]
 )
 
 check_guest_quality_task() (
   local project=$1 test_directory=$2
   mkdir -p "${test_directory}"
-  cat >"${test_directory}/mise" <<'STUB'
+  cat >"${test_directory}/moon" <<'STUB'
 #!/bin/sh
 set -eu
-test "$1" = exec
-test "$2" = --
-test "$3" = moon
-test "$4" = run
-test "$5" = discreetfs:check
+test "$1" = run
+test "$2" = discreetfs:check
 test "${ZIZMOR_GITHUB_TOKEN}" = 'test token'
 STUB
-  chmod +x -- "${test_directory}/mise"
+  chmod +x -- "${test_directory}/moon"
   printf '%s\n' 'test token' | PATH="${test_directory}:${PATH}" bash "${project}/.config/lima/guest-check.sh" check
 )
 

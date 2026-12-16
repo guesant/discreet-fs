@@ -4,6 +4,14 @@ Download the artifact for your OS and architecture from a successful
 [Package installers run](https://github.com/guesant/discreet-fs/actions/workflows/package.yml).
 Each download contains the packages for one target and a `SHA256SUMS` file.
 
+Packages built from a version tag have a GitHub build provenance attestation.
+After extracting the downloaded artifact, verify the package you plan to install
+by replacing `PACKAGE` with its filename.
+
+```bash
+gh attestation verify ./PACKAGE --repo guesant/discreet-fs
+```
+
 ## Platform support
 
 | Platform | Builds for x64 and ARM64 | Discovery, projection previews, and profiles | Mounting and mount management |

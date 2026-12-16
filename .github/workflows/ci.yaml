@@ -84,7 +84,7 @@ jobs:
         if: steps.lima.outcome == 'success'
         continue-on-error: true
         run: |
-          bash .config/lima/ci.sh exec -- mise exec -- go mod tidy -diff
+          bash .config/lima/ci.sh exec -- go mod tidy -diff
       - name: Record advisory outcome
         id: advisory
         env:

@@ -57,7 +57,7 @@ start_vm() {
     limactl start --tty=false "${instance}"
   else
     limactl start --tty=false --name="${instance}" \
-      --mount-only="${checkout}:w" "${checkout}/.config/lima/ubuntu.yaml"
+      --mount-only="${checkout}:w" "${checkout}/.config/lima/debian.yaml"
   fi
 }
 
@@ -81,9 +81,13 @@ guest() {
   exec limactl shell --workdir="${checkout}" "${instance}" -- "$@"
 }
 
+exec_guest() {
+  guest bash .config/lima/guest-env.sh exec "$@"
+}
+
 prepare_guest() {
-  limactl shell --workdir="${checkout}" "${instance}" -- /bin/bash -lc \
-    'mkdir -p .cache/moon && mise trust && mise install' </dev/null >&2
+  limactl shell --workdir="${checkout}" "${instance}" -- \
+    bash .config/lima/guest-env.sh prepare </dev/null >&2
 }
 
 is_moon_task() {
@@ -106,10 +110,7 @@ run_audit_task() {
     return 1
   fi
 
-  printf '%s\n' "${token}" |
-    guest /bin/bash -lc 'IFS= read -r ZIZMOR_GITHUB_TOKEN &&
-      export ZIZMOR_GITHUB_TOKEN &&
-      exec mise exec -- moon run "discreetfs:$1"' bash "$1"
+  exec_guest bash .config/lima/guest-check.sh "$1" <<<"${token}"
 }
 
 main() {
@@ -150,7 +151,7 @@ main() {
     return 127
   fi
 
-  local checkout instance=discreetfs-dev-mise
+  local checkout instance=discreetfs-dev-debian13
   checkout=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
   case ${command} in
     start) start_vm ;;
@@ -160,20 +161,21 @@ main() {
     *) ;;
   esac
 
-  prepare_guest
-
   case ${command} in
-    start | restart | setup | cmd:install) ;;
+    start | restart | setup | cmd:install) prepare_guest ;;
     cmd:check | cmd:workflow-lint) run_audit_task "${command#cmd:}" ;;
-    cmd:mod-tidy) guest mise exec -- go mod tidy -diff ;;
-    cmd:*) guest mise exec -- moon run "discreetfs:${command#cmd:}" ;;
-    shell) guest ;;
-    exec) guest /bin/bash -lc "$1" ;;
-    build) guest mise exec -- moon run discreetfs:build ;;
-    run)
-      guest /bin/bash -lc 'mise exec -- moon run discreetfs:build && exec .build/discreetfs "$@"' bash "$@"
+    cmd:mod-tidy) exec_guest go mod tidy -diff ;;
+    cmd:*) exec_guest moon run "discreetfs:${command#cmd:}" ;;
+    shell)
+      prepare_guest
+      guest /bin/bash -i
       ;;
-    test) guest mise exec -- go test ./... ./.tools/gostyle ;;
+    exec) exec_guest /bin/bash -c "$1" ;;
+    build) exec_guest moon run discreetfs:build ;;
+    run)
+      exec_guest /bin/bash -c 'moon run discreetfs:build && exec .build/discreetfs "$@"' bash "$@"
+      ;;
+    test) exec_guest go test ./... ./.tools/gostyle ;;
     *) return 2 ;;
   esac
 }

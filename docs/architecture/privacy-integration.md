@@ -60,5 +60,5 @@ Candidate operation names include `detect`, `audit`, `exclude` with a
 dry-run switch, `cleanup` with provider selection, `restore`, and
 `prepare`. These names describe a proposed interface. TUI and GUI workflows
 could expose the same capabilities and show what each provider supports before
-any change. For NixOS or Home Manager, offer declarative snippets or
-recommendations when an external tool owns the configuration.
+any change. Offer declarative snippets or recommendations when an external
+tool owns the configuration.

@@ -6,6 +6,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/ci.yaml?branch=main&style=flat-square&label=CI&labelColor=262431&logo=githubactions&logoColor=white)](https://github.com/guesant/discreet-fs/actions/workflows/ci.yaml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/guesant/discreet-fs/badge)](https://scorecard.dev/viewer/?uri=github.com/guesant/discreet-fs)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18222/badge)](https://www.bestpractices.dev/projects/18222)
 [![Renovate](https://img.shields.io/github/actions/workflow/status/guesant/discreet-fs/renovate.yml?branch=main&style=flat-square&label=Renovate&labelColor=262431&logo=renovate&logoColor=white)](https://github.com/guesant/discreet-fs/actions/workflows/renovate.yml)
 [![GitHub stars](https://img.shields.io/github/stars/guesant/discreet-fs?style=flat-square&label=Stars&labelColor=262431&logo=github&logoColor=white)](https://github.com/guesant/discreet-fs/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/guesant/discreet-fs?style=flat-square&label=Forks&labelColor=262431&logo=git&logoColor=white)](https://github.com/guesant/discreet-fs/forks)

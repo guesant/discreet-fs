@@ -1,12 +1,11 @@
 # Develop DiscreetFS
 
-The repository uses a Linux x86-64 Lima guest to keep local development and
-CI aligned. Install Lima 2.3 and QEMU on the Linux host. On NixOS, run the
-following before starting Lima if QEMU is outside your PATH.
+The repository uses a Debian 13 x86-64 Lima guest to keep local development
+and CI aligned. The Linux host needs Lima 2.3 and QEMU. Lima uses the Debian
+Generic image to share the checkout with the guest over 9p.
 
-```bash
-nix shell nixpkgs#qemu
-```
+The first start creates a new `discreetfs-dev-debian13` instance. Existing Ubuntu
+instances and their disks are kept for rollback.
 
 Run these commands from the checkout on the host.
 
@@ -15,12 +14,11 @@ Run these commands from the checkout on the host.
 ./dev-host.sh build
 ./dev-host.sh run --help
 ./dev-host.sh test
-./dev-host.sh stop
 ```
 
-The script installs pinned tools automatically on start, restart, and before
-running commands or opening a shell in the guest. To run
-installation explicitly, use the following.
+The guest installs missing pinned tools automatically on start, restart, and
+before running commands or opening a shell. To prepare the tools explicitly,
+run the following.
 
 ```bash
 ./dev-host.sh cmd:install
@@ -34,20 +32,31 @@ Open an interactive shell in the shared checkout.
 ./dev-host.sh shell
 ```
 
+Inside that shell, run development tools directly. Bash updates the tool
+environment as you move between directories.
+
+```bash
+go version
+go test ./...
+golangci-lint run
+moon run discreetfs:verify
+```
+
 Run a single Bash command from the same directory.
 
 ```bash
-./dev-host.sh exec 'echo hello'
+./dev-host.sh exec 'go version && golangci-lint version'
 ```
 
-Restart the VM or follow its logs.
+Restart the VM, follow its logs, or stop it when you finish.
 
 ```bash
 ./dev-host.sh restart
 ./dev-host.sh logs --follow
+./dev-host.sh stop
 ```
 
-The [Lima template](https://github.com/guesant/discreet-fs/blob/main/.config/lima/ubuntu.yaml) provisions system
+The [Lima template](https://github.com/guesant/discreet-fs/blob/main/.config/lima/debian.yaml) provisions system
 dependencies, Mise, and Moon. The [Mise configuration](https://github.com/guesant/discreet-fs/blob/main/.config/mise/config.toml)
 and [lockfile](https://github.com/guesant/discreet-fs/blob/main/.config/mise/mise.lock) pin the remaining tools. Moon reads
 the [workspace](https://github.com/guesant/discreet-fs/blob/main/.config/moon/workspace.hcl) and task files under

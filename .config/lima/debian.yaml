@@ -1,5 +1,8 @@
-base:
-  - template:_images/ubuntu-24.04
+# Use the generic kernel, which includes the 9p driver absent from genericcloud.
+images:
+  - location: https://cloud.debian.org/images/cloud/trixie/20261130-2678/debian-13-generic-amd64-20261130-2678.qcow2
+    arch: x86_64
+    digest: "sha512:34df5beb4e112480ee30c205083cc0890ca2b9f27471b15dcf183799c3c5a547ce0b5fa75fcf1447a353ba077a9da1fee2820ef147027a977c57ffc3f8fe7af0"
 
 vmType: qemu
 arch: x86_64
@@ -25,6 +28,9 @@ provision:
 
   - mode: system
     file: provision/toolchain.sh
+
+  - mode: user
+    file: provision/shell.sh
 
 probes:
   - mode: readiness
