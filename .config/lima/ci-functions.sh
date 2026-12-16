@@ -24,6 +24,8 @@ install_lima() {
   local lima_url="https://github.com/${LIMA_REPOSITORY}/releases/download/\
 ${LIMA_VERSION}/lima-${LIMA_VERSION#v}-Linux-x86_64.tar.gz"
 
+  mkdir -p -- "${install_directory}"
+
   curl \
     --fail \
     --silent \
@@ -36,8 +38,6 @@ ${LIMA_VERSION}/lima-${LIMA_VERSION#v}-Linux-x86_64.tar.gz"
     "${lima_url}"
 
   printf '%s  %s\n' "${LIMA_SHA256}" "${archive}" | sha256sum --check
-
-  mkdir -p -- "${install_directory}"
 
   tar \
     --extract \
