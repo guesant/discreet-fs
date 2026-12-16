@@ -24,7 +24,7 @@ main() (
 
   manifest=$(mktemp)
   trap 'rm -f -- "${manifest}"' EXIT
-  git ls-files --cached --others --exclude-standard --deduplicate -z -- '*.sh' >"${manifest}"
+  git ls-files --cached --others --exclude-standard --deduplicate -z -- '*.sh' '*.command' >"${manifest}"
 
   while IFS= read -r -d '' file; do
     if [[ -f ${file} && ! -L ${file} ]]; then

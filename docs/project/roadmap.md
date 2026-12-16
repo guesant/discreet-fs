@@ -27,7 +27,7 @@ See [FUSE adapter behavior](../architecture/filesystem.md).
 | CLI and TUI | Improve workflow coverage, add interactive provider inspection and a privacy configuration assistant as the provider architecture becomes available. |
 | Privacy Integration | Design detection, audit, previews, exclusions, selective history and thumbnail cleanup, restoration, source preparation, declarative setup, and desktop adapters. See the [provider proposal](../architecture/privacy-integration.md). |
 | Graphical interface | Evaluate Fyne for a separately distributed GUI with directory selection, previews, mount and profile management, privacy management, notifications, and optional tray integration. |
-| Distribution and platforms | Evaluate Nix packaging, Home Manager integration, public releases, and native mount support on Windows and macOS. |
+| Distribution and platforms | Evaluate packaging options, public releases, and native mount support on Windows and macOS. |
 | Quality and security | Expand unit, use-case, filesystem and provider integration, and CLI/TUI end-to-end tests. Measure metadata and concurrent access performance. Validate behavior with desktop environments, file managers, and editors, and continue security review and documentation maintenance. |
 
 Desktop Privacy Integration and the GUI are design-stage work.

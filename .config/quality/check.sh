@@ -26,9 +26,14 @@ check_files() {
     shift
   done
   shift
-  local -a files
+  local path
+  local -a files=()
   git ls-files -z --cached --others --exclude-standard --deduplicate -- "${selectors[@]}" >"${tool_directory}/files"
-  mapfile -d '' -t files <"${tool_directory}/files"
+  while IFS= read -r -d '' path; do
+    if [[ -f ${path} ]]; then
+      files+=("${path}")
+    fi
+  done <"${tool_directory}/files"
   if ((${#files[@]} == 0)); then
     printf '%s skipped: no applicable files\n' "${tool}"
     return
@@ -36,13 +41,27 @@ check_files() {
   "${tool}" "$@" "${files[@]}"
 }
 
-case "${1:?Expected quality or security}" in
-  quality)
+mode=${1:?Expected quality, format-check, format-fix, or security}
+case "${mode}" in
+  quality | format-check | format-fix)
+    format_options=()
+    text_mode=check
+    if [[ ${mode} == format-fix ]]; then
+      format_options=(--write)
+      text_mode=fix
+    fi
+    python3 .config/quality/format-text.py "${text_mode}"
+
     tool_directory=$(mktemp -d)
     trap 'rm -rf -- "${tool_directory}"' EXIT
     cp .config/quality/package{,-lock}.json "${tool_directory}/"
     npm ci --prefix "${tool_directory}" --ignore-scripts --no-audit --no-fund
     export PATH="${tool_directory}/node_modules/.bin:${PATH}"
+    check_files biome '*.json' '*.jsonc' ':!**/package-lock.json' -- \
+      format --indent-style=space --indent-width=2 "${format_options[@]}"
+    if [[ ${mode} != quality ]]; then
+      exit 0
+    fi
     check_files yamllint ':(glob)**/*.y*ml' -- -c .config/quality/yamllint.yml
     check_files markdownlint-cli2 '*.md' -- --config .config/quality/markdownlint.yaml
     check_files biome '*.json' '*.jsonc' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' ':!**/package-lock.json' -- lint
