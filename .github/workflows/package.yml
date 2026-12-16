@@ -10,14 +10,17 @@ concurrency:
   group: package-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   package:
     name: ${{ matrix.target.os }} / ${{ matrix.target.arch }}
     runs-on: ${{ matrix.target.runner }}
     timeout-minutes: 30
+    permissions:
+      contents: read  # Check out the source for packaging.
+      id-token: write  # Sign build provenance using GitHub OIDC.
+      attestations: write  # Publish provenance for the installer artifacts.
     strategy:
       fail-fast: false
       matrix:
@@ -70,6 +73,11 @@ jobs:
         env:
           PACKAGE_PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
         run: '"${PACKAGE_PYTHON}" .tools/package/common/verify.py checksums'
+      - name: Attest installer provenance
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: .build/package/dist/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.build.outputs.name }}
