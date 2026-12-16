@@ -17,36 +17,79 @@
 
 set -euo pipefail
 
-: "${GOOS:?}" "${GOARCH:?}" "${GITHUB_ENV:?}" "${GITHUB_OUTPUT:?}"
+: \
+  "${GOOS:?}" \
+  "${GOARCH:?}" \
+  "${GITHUB_ENV:?}" \
+  "${GITHUB_OUTPUT:?}"
 
 version=0.0.0
+
 build_version="${version}+$(git rev-parse --short=12 HEAD)"
+
 if [[ ${GITHUB_REF_TYPE:-} == tag ]]; then
   ref_name=${GITHUB_REF_NAME:-}
-  if [[ ! ${ref_name} =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-    printf 'Expected a version tag in the form vMAJOR.MINOR.PATCH\n' >&2
+
+  version_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+
+  if [[ ! ${ref_name} =~ ${version_pattern} ]]; then
+    printf \
+      'Expected a version tag in the form vMAJOR.MINOR.PATCH\n' \
+      >&2
+
     exit 1
   fi
+
   version=${ref_name#v}
+
   build_version=${version}
 fi
 
 edition=
+
 extension=
+
 if [[ ${GOOS} != linux ]]; then
   edition=-preview
 fi
+
 if [[ ${GOOS} == windows ]]; then
   extension=.exe
 fi
 
 name="discreetfs${edition}-${build_version//+/-}-${GOOS}-${GOARCH}"
+
 export LC_ALL=C TZ=UTC
+
 umask 022
+
 mkdir -p .build/package/{bin,dist}
-go build -mod=readonly -trimpath -buildvcs=true -ldflags "-s -w -X github.com/guesant/discreet-fs/src/internal/bootstrap.Version=${build_version}" \
-  -o ".build/package/bin/discreetfs${extension}" ./src/cmd/discreetfs
-printf 'PACKAGE_VERSION=%s\nPACKAGE_NAME=%s\n' "${version}" "${name}" >>"${GITHUB_ENV}"
-epoch=$(git show -s --format=%ct HEAD)
+
+go \
+  build \
+  -mod=readonly \
+  -trimpath \
+  -buildvcs=true \
+  -ldflags \
+  "-s -w -X \
+github.com/guesant/discreet-fs/src/internal/bootstrap.Version=\
+${build_version}" \
+  -o \
+  ".build/package/bin/discreetfs${extension}" \
+  ./src/cmd/discreetfs
+
+printf \
+  'PACKAGE_VERSION=%s\nPACKAGE_NAME=%s\n' \
+  "${version}" \
+  "${name}" \
+  >>"${GITHUB_ENV}"
+
+epoch=$(git \
+  show \
+  -s \
+  --format=%ct \
+  HEAD)
+
 printf 'SOURCE_DATE_EPOCH=%s\n' "${epoch}" >>"${GITHUB_ENV}"
+
 printf 'name=%s\n' "${name}" >>"${GITHUB_OUTPUT}"

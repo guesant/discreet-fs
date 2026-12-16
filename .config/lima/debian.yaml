@@ -26,11 +26,13 @@ provision:
   - mode: system
     file: provision/dependencies.sh
 
+  - mode: data
+    file: toolchain.env
+    path: /usr/local/share/discreetfs/toolchain.env
+    permissions: "0644"
+
   - mode: system
     file: provision/toolchain.sh
-
-  - mode: user
-    file: provision/shell.sh
 
 probes:
   - mode: readiness

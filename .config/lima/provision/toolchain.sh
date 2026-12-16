@@ -17,44 +17,124 @@
 
 set -eu
 
-readonly MISE_REPOSITORY=jdx/mise
-readonly MISE_VERSION=v2026.12.9
-readonly MISE_SHA256=3112ee794a9dcd23749df068b95acae96f4fb8380a0469f47aa7b2adcf8fac25
-readonly MISE_URL="https://github.com/${MISE_REPOSITORY}/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64.tar.gz"
+# shellcheck source=.config/lima/toolchain.env
+. "${1:-/usr/local/share/discreetfs/toolchain.env}"
 
-readonly MOON_REPOSITORY=moonrepo/moon
-readonly MOON_VERSION=v2.6.10
-readonly MOON_SHA256=30f9d112cb25aff4bcaa0752a6a22a31e2c18995514ee80eeda77a9f5989b864
-readonly MOON_URL="https://github.com/${MOON_REPOSITORY}/releases/download/${MOON_VERSION}/moon_cli-x86_64-unknown-linux-gnu.tar.xz"
+readonly MISE_URL="https://github.com/${MISE_REPOSITORY}/releases/download/\
+${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64.tar.gz"
 
-readonly INSTALL_DIRECTORY=/usr/local/bin
+readonly MOON_URL="https://github.com/${MOON_REPOSITORY}/releases/download/\
+${MOON_VERSION}/moon_cli-x86_64-unknown-linux-gnu.tar.xz"
+
+readonly INSTALL_DIRECTORY="${DISCREETFS_INSTALL_DIRECTORY:-/usr/local/bin}"
 
 install_release() (
-  name=$1
-  release_url=$2
-  checksum=$3
-  release_directory="$4/${name}"
+  name="$1"
+
+  staging_directory="$2"
+
+  release_directory="${staging_directory}/${name}"
+
+  release_url=
+
+  checksum=
+
+  case ${name} in
+    mise)
+      release_url=${MISE_URL}
+
+      checksum=${MISE_SHA256}
+      ;;
+    moon)
+      release_url=${MOON_URL}
+
+      checksum=${MOON_SHA256}
+      ;;
+    *)
+      printf 'Unknown tool release: %s\n' "${name}" >&2
+
+      return 2
+      ;;
+  esac
+
+  fetch_release \
+    "${release_directory}" \
+    "${release_url}" \
+    "${checksum}"
+
+  install_release_binary "${release_directory}" "${name}"
+)
+
+fetch_release() (
+  release_directory="$1"
+
+  release_url="$2"
+
+  checksum="$3"
+
   archive="${release_directory}/archive"
 
   mkdir -- "${release_directory}"
-  curl --fail --silent --show-error --location --output "${archive}" "${release_url}"
-  printf '%s  %s\n' "${checksum}" "${archive}" | sha256sum --check --status
-  tar --extract --file "${archive}" --directory "${release_directory}"
 
-  binary=$(find "${release_directory}" -type f -name "${name}" -print -quit)
+  curl \
+    --fail \
+    --silent \
+    --show-error \
+    --location \
+    --output \
+    "${archive}" \
+    "${release_url}"
+
+  printf '%s  %s\n' "${checksum}" "${archive}" | sha256sum --check --status
+
+  tar \
+    --extract \
+    --file \
+    "${archive}" \
+    --directory \
+    "${release_directory}"
+)
+
+install_release_binary() (
+  release_directory="$1"
+
+  name="$2"
+
+  binary=
+
+  binary=$(find \
+    "${release_directory}" \
+    -type \
+    f \
+    -name \
+    "${name}" \
+    -print \
+    -quit)
+
   if [ -z "${binary}" ]; then
     printf 'Missing release executable for %s\n' "${name}" >&2
+
     return 1
   fi
-  install -m 0755 -- "${binary}" "${INSTALL_DIRECTORY}/${name}"
+
+  install \
+    -m \
+    0755 \
+    -- \
+    "${binary}" \
+    "${INSTALL_DIRECTORY}/${name}"
 )
 
 main() {
   staging_directory=$(mktemp -d)
+
   trap 'rm -rf -- "${staging_directory}"' EXIT
 
-  install_release mise "${MISE_URL}" "${MISE_SHA256}" "${staging_directory}"
-  install_release moon "${MOON_URL}" "${MOON_SHA256}" "${staging_directory}"
+  mkdir -p -- "${INSTALL_DIRECTORY}"
+
+  install_release mise "${staging_directory}"
+
+  install_release moon "${staging_directory}"
 }
 
 main "$@"

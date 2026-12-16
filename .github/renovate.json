@@ -53,11 +53,9 @@
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.config\\/lima\\/(?:ci|provision\\/toolchain)\\.sh$/"
-      ],
+      "managerFilePatterns": ["/^\\.config\\/lima\\/toolchain\\.env$/"],
       "matchStrings": [
-        "readonly (?<tool>LIMA|MISE|MOON)_REPOSITORY=(?<packageName>[^\\s]+)\\r?\\nreadonly [A-Z]+_VERSION=(?<currentValue>v\\d+\\.\\d+\\.\\d+)\\r?\\nreadonly [A-Z]+_SHA256=(?<currentDigest>[a-f0-9]{64})"
+        "(?<tool>LIMA|MISE|MOON)_REPOSITORY=(?<packageName>[^\\s]+)\\r?\\n[A-Z]+_VERSION=(?<currentValue>v\\d+\\.\\d+\\.\\d+)\\r?\\n[A-Z]+_SHA256=(?<currentDigest>[a-f0-9]{64})"
       ],
       "datasourceTemplate": "custom.{{{tool}}}",
       "versioningTemplate": "semver"
@@ -74,19 +72,21 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.tools\\/package\\/linux\\/package\\.sh$/"],
-      "matchStrings": [
-        "go install github\\.com/goreleaser/nfpm/v2/cmd/nfpm@(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      "managerFilePatterns": [
+        "/^\\.tools\\/package\\/linux\\/dependencies\\.env$/"
       ],
+      "matchStrings": ["NFPM_VERSION=(?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
       "packageNameTemplate": "github.com/goreleaser/nfpm/v2",
       "datasourceTemplate": "go",
       "versioningTemplate": "semver"
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.tools\\/package\\/linux\\/package\\.sh$/"],
+      "managerFilePatterns": [
+        "/^\\.tools\\/package\\/linux\\/dependencies\\.env$/"
+      ],
       "matchStrings": [
-        "docker run [^\\r\\n]+ (?<packageName>ubuntu|fedora):(?<currentValue>\\d+(?:\\.\\d+)?) bash"
+        "(?<packageName>ubuntu|fedora)_version=(?<currentValue>\\d+(?:\\.\\d+)?)"
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"

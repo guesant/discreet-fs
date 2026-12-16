@@ -34,4 +34,5 @@ require (
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
 	golang.org/x/sync v0.25.0 // indirect
+	mvdan.cc/sh/v3 v3.15.0 // indirect
 )

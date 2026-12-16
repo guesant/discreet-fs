@@ -18,50 +18,87 @@
 set -euo pipefail
 
 audit_workflows() (
-  : "${ZIZMOR_GITHUB_TOKEN:?Set ZIZMOR_GITHUB_TOKEN for the online workflow audit}"
-  unset ZIZMOR_OFFLINE ZIZMOR_NO_ONLINE_AUDITS GH_TOKEN GITHUB_TOKEN
+  : "${ZIZMOR_GITHUB_TOKEN:?Set token for the online workflow audit}"
+
+  unset \
+    ZIZMOR_OFFLINE \
+    ZIZMOR_NO_ONLINE_AUDITS \
+    GH_TOKEN \
+    GITHUB_TOKEN
 
   printf 'header = "Authorization: Bearer %s"\n' "${ZIZMOR_GITHUB_TOKEN}" |
-    curl --disable --fail --silent --show-error --max-time 30 \
-      --output /dev/null --config - https://api.github.com/rate_limit
+    curl \
+      --disable \
+      --fail \
+      --silent \
+      --show-error \
+      --max-time \
+      30 \
+      --output \
+      /dev/null \
+      --config \
+      - \
+      https://api.github.com/rate_limit
 
   mkdir -p .build/ci-reports
+
   zizmor \
-    --config .github/zizmor.yml \
+    --config \
+    .github/zizmor.yml \
     --persona=auditor \
     --strict-collection \
     --no-ignores \
     --min-severity=informational \
     --min-confidence=low \
-    --format=sarif . >.build/ci-reports/zizmor.sarif
+    --format=sarif \
+    . >.build/ci-reports/zizmor.sarif
 )
 
 lint_workflows() (
   # actionlint 1.7.12 recognizes the legacy spelling of same-repository calls.
-  # Both spellings resolve to the caller commit for the top-level workflows here.
+  # Both spellings resolve to the caller commit in these workflows.
   local directory workflow
+
   mkdir -p .build || return
+
   directory=$(mktemp -d .build/actionlint.XXXXXXXX) || return
+
   trap 'rm -rf -- "${directory}"' EXIT
+
+  local rewrite='s@^([[:space:]]*uses: )\$/([.]github/workflows/'
+
+  rewrite+='[a-zA-Z0-9_.-]+[.]ya?ml)$@\1./\2@'
+
   for workflow in .github/workflows/*.y*ml; do
-    sed -E 's@^([[:space:]]*uses: )\$/([.]github/workflows/[a-zA-Z0-9_.-]+[.]ya?ml)$@\1./\2@' \
+    sed -E "${rewrite}" \
       "${workflow}" >"${directory}/${workflow##*/}" || return
   done
+
   SHELLCHECK_OPTS="--enable=all --severity=style" actionlint \
-    -config-file .github/actionlint.yaml \
-    -shellcheck "$1" -pyflakes "$2" "${directory}"/*.y*ml
+    -config-file \
+    .github/actionlint.yaml \
+    -shellcheck \
+    "$1" \
+    -pyflakes \
+    "$2" \
+    "${directory}"/*.y*ml
 )
 
 main() {
   local shellcheck_path pyflakes_path lint_status=0
+
   shellcheck_path=$(command -v shellcheck)
+
   pyflakes_path=$(command -v pyflakes)
 
   # Run the online audit even when actionlint reports errors.
   # shellcheck disable=SC2310
-  lint_workflows "${shellcheck_path}" "${pyflakes_path}" || lint_status=$?
+  lint_workflows \
+    "${shellcheck_path}" \
+    "${pyflakes_path}" || lint_status=$?
 
   audit_workflows
+
   return "${lint_status}"
 }
 

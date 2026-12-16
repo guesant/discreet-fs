@@ -18,23 +18,56 @@
 set -euo pipefail
 
 run_quality_checks() {
+  local task=$1
+
+  shift
+
   IFS= read -r ZIZMOR_GITHUB_TOKEN
+
   export ZIZMOR_GITHUB_TOKEN
-  exec moon run "discreetfs:$1"
+
+  exec \
+    moon \
+    run \
+    "discreetfs:${task}" \
+    "$@"
 }
 
 main() {
   case ${1:-} in
-    build | verify) exec moon run "discreetfs:$1" ;;
-    check | workflow-lint) run_quality_checks "$1" ;;
-    test)
-      PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .tools/release -p 'test_*.py'
-      exec go test ./... ./.tools/gostyle
+    build | verify)
+      exec \
+        moon \
+        run \
+        "discreetfs:$1"
       ;;
-    security) exec moon run discreetfs:security-check ;;
+    check | workflow-lint)
+      run_quality_checks "$@"
+      ;;
+    test)
+      PYTHONDONTWRITEBYTECODE=1 python3 \
+        -m \
+        unittest \
+        discover \
+        -s \
+        .tools/release \
+        -p \
+        'test_*.py'
+
+      exec \
+        go \
+        test \
+        ./... \
+        ./.tools/gostyle \
+        ./.tools/shellstyle
+      ;;
+    security)
+      exec moon run discreetfs:security-check
+      ;;
 
     *)
       printf 'Unknown CI check: %s\n' "${1:-}" >&2
+
       return 2
       ;;
   esac

@@ -17,27 +17,61 @@
 
 set -euo pipefail
 
-: "${GITHUB_REF:?}" "${GITHUB_REF_NAME:?}" "${GITHUB_SHA:?}" "${GITHUB_REPOSITORY:?}" "${GITHUB_OUTPUT:?}"
+: \
+  "${GITHUB_REF:?}" \
+  "${GITHUB_REF_NAME:?}" \
+  "${GITHUB_SHA:?}" \
+  "${GITHUB_REPOSITORY:?}" \
+  "${GITHUB_OUTPUT:?}"
 
 if [[ ${GITHUB_REF_PROTECTED:-} != true ]]; then
   printf 'The release tag must be protected by a repository ruleset.\n' >&2
+
   exit 1
 fi
+
 [[ ${GITHUB_REF} == "refs/tags/${GITHUB_REF_NAME}" ]]
+
 [[ ${GITHUB_REF_NAME} =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+
 commit=$(git rev-parse HEAD)
+
 event_commit=$(git rev-parse "${GITHUB_SHA}^{commit}")
+
 tag_commit=$(git rev-parse "${GITHUB_REF}^{commit}")
+
 [[ ${event_commit} == "${commit}" && ${tag_commit} == "${commit}" ]]
-git merge-base --is-ancestor "${commit}" refs/remotes/origin/main
+
+git \
+  merge-base \
+  --is-ancestor \
+  "${commit}" \
+  refs/remotes/origin/main
 
 # A successful main push of the same commit includes the mandatory CI gate.
 # Other events and CI runs for different commits cannot satisfy this query.
-result=$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yaml/runs" \
-  -f branch=main -f event=push -f head_sha="${commit}" -f status=completed \
-  --jq '.workflow_runs[0].conclusion')
+result=$(gh \
+  api \
+  --method \
+  GET \
+  "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yaml/runs" \
+  -f \
+  branch=main \
+  -f \
+  event=push \
+  -f \
+  head_sha="${commit}" \
+  -f \
+  status=completed \
+  --jq \
+  '.workflow_runs[0].conclusion')
+
 if [[ ${result} != success ]]; then
-  printf 'Wait for the CI workflow on main to succeed for %s, then rerun this release.\n' "${commit}" >&2
+  printf \
+    'Wait for CI on main to succeed for %s, then rerun this release.\n' \
+    "${commit}" >&2
+
   exit 1
 fi
+
 printf 'commit=%s\n' "${commit}" >>"${GITHUB_OUTPUT}"

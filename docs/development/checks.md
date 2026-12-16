@@ -4,7 +4,7 @@ After [starting the development VM](README.md), run the tasks below from the hos
 before each task. Inside the guest shell, Moon tasks can also be run directly.
 
 ```bash
-./dev-host.sh cmd:TASK
+./tasks.sh TASK
 ```
 
 For the check and workflow lint tasks, set `ZIZMOR_GITHUB_TOKEN` or authenticate
@@ -65,7 +65,7 @@ module tidy job is advisory and appears in the gate summary. Run the same
 check locally.
 
 ```bash
-./dev-host.sh cmd:mod-tidy
+./tasks.sh mod-tidy
 ```
 
 If enforcing required checks in a repository ruleset, use the `ci-gate` name.
@@ -107,3 +107,16 @@ The [Renovate workflow](https://github.com/guesant/discreet-fs/blob/main/.github
 4. Run **Renovate** from the default branch with **dry_run** enabled and
    inspect the log. Then run with **dry_run** disabled and check for the
    **Dependency Dashboard** issue and any eligible update pull requests.
+
+
+## Shell readability report
+
+Run `./tasks.sh shell-style` to check Bash and POSIX scripts in the
+checkout. The analyzer reports the file, line, column, rule ID, and message.
+It checks layout, embedded programs, size, complexity, nesting, numbered
+parameters, and pipeline length using the same parser family as shfmt.
+
+The analyzer also requires an empty line between sibling commands. Run
+`./tasks.sh format-fix` to apply that spacing automatically alongside shfmt;
+the fix preserves comments and existing line endings. `./tasks.sh check`
+runs the readability analyzer, ShellCheck, shfmt, and behavior tests.

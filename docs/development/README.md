@@ -10,10 +10,10 @@ instances and their disks are kept for rollback.
 Run these commands from the checkout on the host.
 
 ```bash
-./dev-host.sh start
-./dev-host.sh build
-./dev-host.sh run --help
-./dev-host.sh test
+./host.sh start
+./tasks.sh build
+./tasks.sh run --help
+./tasks.sh test
 ```
 
 The guest installs missing pinned tools automatically on start, restart, and
@@ -21,19 +21,20 @@ before running commands or opening a shell. To prepare the tools explicitly,
 run the following.
 
 ```bash
-./dev-host.sh cmd:install
+./host.sh setup
 ```
 
 `run` builds the executable before launching it and forwards arguments to DiscreetFS.
 
-Open an interactive shell in the shared checkout.
+Open an interactive Fish shell in the shared checkout from the host.
 
 ```bash
-./dev-host.sh shell
+./host.sh shell
 ```
 
-Inside that shell, run development tools directly. Bash updates the tool
-environment as you move between directories.
+Inside Fish, run development tools directly. Mise updates the tool
+environment as you move between directories. Run `host.sh` outside
+the VM. Inside the VM it exits with an error and status 1.
 
 ```bash
 go version
@@ -42,22 +43,23 @@ golangci-lint run
 moon run discreetfs:verify
 ```
 
-Run a single Bash command from the same directory.
+Run a single Bash command from the host or from Fish inside the VM.
 
 ```bash
-./dev-host.sh exec 'go version && golangci-lint version'
+./tasks.sh exec 'go version && golangci-lint version'
 ```
 
 Restart the VM, follow its logs, or stop it when you finish.
 
 ```bash
-./dev-host.sh restart
-./dev-host.sh logs --follow
-./dev-host.sh stop
+./host.sh restart
+./host.sh logs --follow
+./host.sh stop
 ```
 
 The [Lima template](https://github.com/guesant/discreet-fs/blob/main/.config/lima/debian.yaml) provisions system
-dependencies, Mise, and Moon. The [Mise configuration](https://github.com/guesant/discreet-fs/blob/main/.config/mise/config.toml)
+dependencies, including Fish, and installs Mise and Moon using the version
+and digest pins in `.config/lima/toolchain.env`. The [Mise configuration](https://github.com/guesant/discreet-fs/blob/main/.config/mise/config.toml)
 and [lockfile](https://github.com/guesant/discreet-fs/blob/main/.config/mise/mise.lock) pin the remaining tools. Moon reads
 the [workspace](https://github.com/guesant/discreet-fs/blob/main/.config/moon/workspace.hcl) and task files under
 `.config/moon/`. Build output is `.build/discreetfs`.
@@ -88,7 +90,7 @@ could disclose them.
 Run the Go suite, including tests for the repository's `gostyle` formatter.
 
 ```bash
-./dev-host.sh test
+./tasks.sh test
 ```
 
 Build and run the [quick-start walkthrough](../getting-started/quick-start.md)

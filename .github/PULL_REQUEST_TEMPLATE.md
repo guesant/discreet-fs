@@ -89,10 +89,10 @@ Prefer linking to CI results rather than pasting extensive automated output.
 - [ ] Relevant tests
 
 ```bash
-./dev-host.sh cmd:check
-./dev-host.sh cmd:verify
-./dev-host.sh build
-./dev-host.sh cmd:license-check
+./tasks.sh check
+./tasks.sh verify
+./tasks.sh build
+./tasks.sh license-check
 ```
 
 <!-- Explain any failed, skipped, or unavailable checks. -->

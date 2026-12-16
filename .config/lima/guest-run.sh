@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -15,17 +15,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-set -eu
+set -euo pipefail
 
-# Preserve the command substitution for Bash to evaluate at startup.
-# shellcheck disable=SC2016
-activation='eval "$(mise activate bash)"'
-# Provisioning and shell startup can run at the same time.
-# The locked descriptor is append-only while grep reads a separate descriptor.
-# shellcheck disable=SC2094
-{
-  flock -x 9
-  if ! grep -Fxq -- "${activation}" "${HOME}/.bashrc"; then
-    printf '\n%s\n' "${activation}" >&9
-  fi
-} 9>>"${HOME}/.bashrc"
+moon run discreetfs:build
+
+exec .build/discreetfs "$@"

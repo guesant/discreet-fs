@@ -21,38 +21,111 @@ set -euo pipefail
 
 if [[ ! ${PACKAGE_VERSION} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   printf 'Expected a numeric MAJOR.MINOR.PATCH package version.\n' >&2
+
   exit 1
 fi
 
 root=.build/package
+
 app="${root}/image/DiscreetFS Preview.app"
+
 bundle="${app}/Contents"
+
 mkdir -p "${bundle}/MacOS" "${bundle}/Resources"
-install -m 755 "${root}/bin/discreetfs" "${bundle}/MacOS/discreetfs"
+
+install \
+  -m \
+  755 \
+  "${root}/bin/discreetfs" \
+  "${bundle}/MacOS/discreetfs"
+
 cp LICENSES/GPL-3.0-or-later.txt "${bundle}/Resources/LICENSE.txt"
 
-sed "s/@PACKAGE_VERSION@/${PACKAGE_VERSION}/g" .tools/package/macos/Info.plist.in \
+sed \
+  "s/@PACKAGE_VERSION@/${PACKAGE_VERSION}/g" \
+  .tools/package/macos/Info.plist.in \
   >"${bundle}/Info.plist"
-go build -trimpath -ldflags '-s -w' \
-  -o "${bundle}/MacOS/launch" .tools/package/macos/launch_darwin.go
-install -m 755 .tools/package/macos/discreetfs.command "${bundle}/Resources/discreetfs.command"
-plutil -lint "${bundle}/Info.plist"
-codesign --force --sign - "${bundle}/MacOS/discreetfs"
-codesign --force --sign - "${app}"
-codesign --verify --deep --strict "${app}"
-ditto -c -k --keepParent "${app}" "${root}/dist/${PACKAGE_NAME}.app.zip"
-ln -s /Applications "${root}/image/Applications"
-hdiutil create -volname "DiscreetFS Preview" -srcfolder "${root}/image" \
-  -format UDZO "${root}/dist/${PACKAGE_NAME}.dmg"
 
-ditto -x -k "${root}/dist/${PACKAGE_NAME}.app.zip" "${root}/extracted"
+go \
+  build \
+  -trimpath \
+  -ldflags \
+  '-s -w' \
+  -o \
+  "${bundle}/MacOS/launch" \
+  .tools/package/macos/launch_darwin.go
+
+install \
+  -m \
+  755 \
+  .tools/package/macos/discreetfs.command \
+  "${bundle}/Resources/discreetfs.command"
+
+plutil -lint "${bundle}/Info.plist"
+
+codesign \
+  --force \
+  --sign \
+  - \
+  "${bundle}/MacOS/discreetfs"
+
+codesign \
+  --force \
+  --sign \
+  - \
+  "${app}"
+
+codesign \
+  --verify \
+  --deep \
+  --strict \
+  "${app}"
+
+ditto \
+  -c \
+  -k \
+  --keepParent \
+  "${app}" \
+  "${root}/dist/${PACKAGE_NAME}.app.zip"
+
+ln -s /Applications "${root}/image/Applications"
+
+hdiutil \
+  create \
+  -volname \
+  "DiscreetFS Preview" \
+  -srcfolder \
+  "${root}/image" \
+  -format \
+  UDZO \
+  "${root}/dist/${PACKAGE_NAME}.dmg"
+
+ditto \
+  -x \
+  -k \
+  "${root}/dist/${PACKAGE_NAME}.app.zip" \
+  "${root}/extracted"
+
 "${root}/extracted/DiscreetFS Preview.app/Contents/MacOS/discreetfs" --version
+
 mountpoint=$(mktemp -d)
-hdiutil attach "${root}/dist/${PACKAGE_NAME}.dmg" -readonly -nobrowse -mountpoint "${mountpoint}"
+
+hdiutil \
+  attach \
+  "${root}/dist/${PACKAGE_NAME}.dmg" \
+  -readonly \
+  -nobrowse \
+  -mountpoint \
+  "${mountpoint}"
+
 trap 'hdiutil detach "${mountpoint}" && rmdir "${mountpoint}"' EXIT
+
 "${mountpoint}/DiscreetFS Preview.app/Contents/MacOS/discreetfs" --version
 
 if [[ ${GITHUB_REF_TYPE:-} == tag ]]; then
   mkdir -p "${root}/dmg-test"
-  ditto "${mountpoint}/DiscreetFS Preview.app" "${root}/dmg-test/DiscreetFS Preview.app"
+
+  ditto \
+    "${mountpoint}/DiscreetFS Preview.app" \
+    "${root}/dmg-test/DiscreetFS Preview.app"
 fi
