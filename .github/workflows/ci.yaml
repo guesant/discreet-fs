@@ -54,7 +54,7 @@ jobs:
         if: ${{ !cancelled() && (matrix.check == 'check' || matrix.check == 'security') }}
         with:
           name: ci-reports-${{ matrix.check }}
-          path: .build/ci-reports/
+          path: .build/reports/ci/
           include-hidden-files: true
           if-no-files-found: ignore
 
@@ -123,11 +123,11 @@ jobs:
         with:
           pattern: ci-reports-*
           merge-multiple: true
-          path: .build/upload
+          path: .build/reports/upload
       - name: Require complete SARIF reports
         run: |
           for report in gitleaks govulncheck jscpd-report osv semgrep trivy zizmor; do
-            path=".build/upload/${report}.sarif"
+            path=".build/reports/upload/${report}.sarif"
             if ! jq --exit-status --slurp '
               length == 1 and (.[0] |
                 .version == "2.1.0" and
@@ -144,7 +144,7 @@ jobs:
       # Preserve the existing analysis category and upload empty results, too.
       - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          sarif_file: .build/upload
+          sarif_file: .build/reports/upload
 
   dependency-snapshot:
     name: Submit dependency snapshot

@@ -1,6 +1,6 @@
 tasks = {
   build = {
-    script = "mkdir -p .build && go build -o .build/discreetfs ./src/cmd/discreetfs"
+    script = "mkdir -p .build/bin && go build -o .build/bin/discreetfs ./src/cmd/discreetfs"
     env = {
       GOTOOLCHAIN = "local"
     }
@@ -10,6 +10,6 @@ tasks = {
       "go.sum",
       ".config/mise/config.toml",
     ]
-    outputs = [".build/discreetfs"]
+    outputs = [".build/bin/discreetfs"]
   }
 }

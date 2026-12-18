@@ -163,6 +163,9 @@ dispatch_remote_command() {
     exec)
       shift
 
+      start_vm "${checkout}" "${instance}"
+      prepare_guest "${checkout}" "${instance}"
+
       exec_guest "${checkout}" "${instance}" "$@"
       ;;
     *)

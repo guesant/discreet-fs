@@ -39,12 +39,12 @@ jobs:
       - name: Build site
         run: |
           # Zensical requires docs_dir and site_dir under the config directory.
-          mkdir -p .build/zensical
-          cp -R docs .config/zensical/zensical.toml .build/zensical/
-          zensical build --strict --config-file .build/zensical/zensical.toml
+          mkdir -p .build/docs/zensical
+          cp -R docs .config/zensical/zensical.toml .build/docs/zensical/
+          zensical build --strict --config-file .build/docs/zensical/zensical.toml
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: .build/zensical/site
+          path: .build/docs/zensical/site
 
   deploy:
     name: Publish to GitHub Pages
