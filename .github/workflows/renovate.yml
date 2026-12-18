@@ -1,4 +1,4 @@
-name: CI - Renovate
+name: Continuos Integration - Renovate
 
 on:
   schedule:

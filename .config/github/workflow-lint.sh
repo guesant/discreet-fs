@@ -34,6 +34,10 @@ audit_workflows() (
       --show-error \
       --max-time \
       30 \
+      --retry \
+      3 \
+      --retry-connrefused \
+      --retry-all-errors \
       --output \
       /dev/null \
       --config \
