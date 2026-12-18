@@ -7,6 +7,11 @@
   "separateMinorPatch": true,
   "packageRules": [
     {
+      "matchUpdateTypes": ["patch", "minor"],
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
       "matchManagers": ["gomod"],
       "postUpdateOptions": ["gomodTidy"]
     },
