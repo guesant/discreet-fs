@@ -110,6 +110,7 @@ the following command where the Go toolchain is available:
 ```bash
 go version -m PATH_TO_EXTRACTED_BINARY
 ```
+
 The evidence associates bytes, workflow identity, and reported composition.
 Code review and vulnerability analysis answer different questions.
 
