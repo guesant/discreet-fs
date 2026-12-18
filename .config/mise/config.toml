@@ -14,7 +14,7 @@ uv = "0.13.15"
 node = "24.15.0"
 "pipx:yamllint" = { version = "1.38.0", uvx_args = "--python /usr/bin/python3" }
 "pipx:semgrep" = { version = "1.150.0", uvx_args = "--python /usr/bin/python3" }
-"aqua:hadolint/hadolint" = "2.15.1"
+"aqua:hadolint/hadolint" = "2.16.1"
 "aqua:gitleaks/gitleaks" = "8.30.1"
 "aqua:google/osv-scanner" = "2.7.1"
 "aqua:aquasecurity/trivy" = "0.77.0"
