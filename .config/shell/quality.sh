@@ -100,7 +100,7 @@ build_shellstyle() {
     build \
     -o \
     "${shellstyle_binary}" \
-    ./.tools/shellstyle
+    ./tools/shellstyle
 }
 
 lint_scripts() {

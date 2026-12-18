@@ -84,7 +84,7 @@ check_guest_quality_task() (
 #!/bin/sh
 set -eu
 test "$1" = run
-test "$2" = discreetfs:check
+test "$2" = check
 test "${ZIZMOR_GITHUB_TOKEN}" = 'test token'
 STUB
 

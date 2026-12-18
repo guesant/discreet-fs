@@ -14,7 +14,7 @@ Run the following inside each guest checkout:
 
 ```bash
 export GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v1.0.0
-bash .tools/release/reproduce.sh .build/binary-hashes.txt
+bash tools/release/reproduce.sh .build/binary-hashes.txt
 ```
 
 Before running, confirm the published commit in both workspaces:

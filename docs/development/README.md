@@ -40,7 +40,7 @@ the VM. Inside the VM it exits with an error and status 1.
 go version
 go test ./...
 golangci-lint run
-moon run discreetfs:verify
+moon run verify
 ```
 
 Run a single Bash command from the host or from Fish inside the VM.
@@ -73,7 +73,7 @@ Start at [the executable](https://github.com/guesant/discreet-fs/tree/main/src/c
 [bootstrap wiring](https://github.com/guesant/discreet-fs/tree/main/src/internal/bootstrap) to trace CLI, TUI, and worker
 startup. [Architecture](../architecture/README.md) maps the domain, handlers,
 ports, and adapters. Quality and formatting tools live under
-[.tools](https://github.com/guesant/discreet-fs/tree/main/.tools) and [.config](https://github.com/guesant/discreet-fs/tree/main/.config).
+[tools](https://github.com/guesant/discreet-fs/tree/main/tools) and [.config](https://github.com/guesant/discreet-fs/tree/main/.config).
 
 Use the projection preview query as a small example of a use case. Define
 the interface consumed by the CLI or TUI in the inbound ports, put the handler

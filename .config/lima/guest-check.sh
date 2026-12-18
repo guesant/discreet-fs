@@ -29,7 +29,7 @@ run_quality_checks() {
   exec \
     moon \
     run \
-    "discreetfs:${task}" \
+    "${task}" \
     "$@"
 }
 
@@ -39,7 +39,7 @@ main() {
       exec \
         moon \
         run \
-        "discreetfs:$1"
+        "$1"
       ;;
     check | workflow-lint)
       run_quality_checks "$@"
@@ -50,19 +50,17 @@ main() {
         unittest \
         discover \
         -s \
-        .tools/release \
+        tools/release \
         -p \
         'test_*.py'
 
       exec \
         go \
         test \
-        ./... \
-        ./.tools/gostyle \
-        ./.tools/shellstyle
+        ./...
       ;;
     security)
-      exec moon run discreetfs:security-check
+      exec moon run security-check
       ;;
 
     *)

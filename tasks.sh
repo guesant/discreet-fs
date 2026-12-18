@@ -124,7 +124,7 @@ dispatch_task() {
   run_task \
     moon \
     run \
-    "discreetfs:${command}" \
+    "${command}" \
     "$@"
 }
 

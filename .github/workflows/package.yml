@@ -48,29 +48,29 @@ jobs:
       - name: Resolve version and build
         id: build
         shell: bash
-        run: bash .tools/package/common/build.sh
+        run: bash tools/package/common/build.sh
       - name: Validate staged CLI
         shell: bash
         env:
           PACKAGE_PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
-        run: '"${PACKAGE_PYTHON}" .tools/package/common/verify.py'
+        run: '"${PACKAGE_PYTHON}" tools/package/common/verify.py'
       - name: Package and verify Linux
         if: matrix.target.os == 'linux'
         shell: bash
-        run: bash .tools/package/linux/package.sh
+        run: bash tools/package/linux/package.sh
       - name: Package and verify Windows
         if: matrix.target.os == 'windows'
         shell: pwsh
-        run: ./.tools/package/windows/package.ps1
+        run: ./tools/package/windows/package.ps1
       - name: Package and verify macOS
         if: matrix.target.os == 'darwin'
         shell: bash
-        run: bash .tools/package/macos/package.sh
+        run: bash tools/package/macos/package.sh
       - name: Inventory packages
         shell: bash
         env:
           PACKAGE_PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
-        run: '"${PACKAGE_PYTHON}" .tools/release/sbom.py'
+        run: '"${PACKAGE_PYTHON}" tools/release/sbom.py'
       - name: Attest build provenance
         id: provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2

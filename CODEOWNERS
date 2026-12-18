@@ -3,5 +3,5 @@
 * @guesant
 /.github/workflows/ @guesant
 /.config/github/ @guesant
-/.tools/package/ @guesant
-/.tools/release/ @guesant
+/tools/package/ @guesant
+/tools/release/ @guesant

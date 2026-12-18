@@ -17,6 +17,6 @@
 
 set -euo pipefail
 
-moon run discreetfs:build
+moon run build
 
 exec .build/discreetfs "$@"

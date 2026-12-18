@@ -43,7 +43,7 @@ cp LICENSES/GPL-3.0-or-later.txt "${bundle}/Resources/LICENSE.txt"
 
 sed \
   "s/@PACKAGE_VERSION@/${PACKAGE_VERSION}/g" \
-  .tools/package/macos/Info.plist.in \
+  tools/package/macos/Info.plist.in \
   >"${bundle}/Info.plist"
 
 go \
@@ -53,12 +53,12 @@ go \
   '-s -w' \
   -o \
   "${bundle}/MacOS/launch" \
-  .tools/package/macos/launch_darwin.go
+  tools/package/macos/launch_darwin.go
 
 install \
   -m \
   755 \
-  .tools/package/macos/discreetfs.command \
+  tools/package/macos/discreetfs.command \
   "${bundle}/Resources/discreetfs.command"
 
 plutil -lint "${bundle}/Info.plist"

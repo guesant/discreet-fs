@@ -23,8 +23,8 @@ export LC_ALL=C TZ=UTC
 
 umask 022
 
-# shellcheck source=.tools/package/linux/dependencies.env
-. .tools/package/linux/dependencies.env
+# shellcheck source=tools/package/linux/dependencies.env
+. tools/package/linux/dependencies.env
 
 root=.build/package
 
@@ -38,13 +38,13 @@ for format in deb rpm; do
   "${nfpm}" \
     package \
     --config \
-    .tools/package/linux/nfpm.yaml \
+    tools/package/linux/nfpm.yaml \
     --packager \
     "${format}" \
     --target \
     "${root}/dist/${PACKAGE_NAME}.${format}"
 done
 
-bash .tools/package/linux/portable.sh
+bash tools/package/linux/portable.sh
 
-bash .tools/package/linux/validate.sh
+bash tools/package/linux/validate.sh

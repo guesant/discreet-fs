@@ -73,7 +73,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.tools\\/release\\/syft\\.py$/"],
+      "managerFilePatterns": ["/^\tools\\/release\\/syft\\.py$/"],
       "matchStrings": [
         "SYFT_VERSION = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"\\r?\\nSYFT_CHECKSUMS_SHA256 = \"(?<currentDigest>[a-f0-9]{64})\""
       ],
@@ -84,7 +84,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.tools\\/package\\/linux\\/dependencies\\.env$/"
+        "/^\tools\\/package\\/linux\\/dependencies\\.env$/"
       ],
       "matchStrings": ["NFPM_VERSION=(?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
       "packageNameTemplate": "github.com/goreleaser/nfpm/v2",
@@ -94,7 +94,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.tools\\/package\\/linux\\/dependencies\\.env$/"
+        "/^\tools\\/package\\/linux\\/dependencies\\.env$/"
       ],
       "matchStrings": [
         "(?<packageName>ubuntu|fedora)_version=(?<currentValue>\\d+(?:\\.\\d+)?)"
@@ -104,9 +104,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.tools\\/package\\/windows\\/package\\.ps1$/"
-      ],
+      "managerFilePatterns": ["/^\tools\\/package\\/windows\\/package\\.ps1$/"],
       "matchStrings": [
         "choco install (?<packageName>nsis) --version=(?<currentValue>\\d+(?:\\.\\d+)+) --source=(?<registryUrl>https://[^\\s]+)"
       ],

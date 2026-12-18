@@ -25,22 +25,31 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-func (a *analysis) checkLines(source []byte, tree *syntax.File) {
+func (a *analysis) checkLines(
+	source []byte,
+	tree *syntax.File,
+) {
 	heredoc := map[uint]bool{}
-	syntax.Walk(tree, func(node syntax.Node) bool {
-		if redirect, ok := node.(*syntax.Redirect); ok && redirect.Hdoc != nil {
-			end := redirect.Hdoc.End().Line()
+	syntax.Walk(
+		tree,
+		func(node syntax.Node) bool {
+			if redirect, ok := node.(*syntax.Redirect); ok && redirect.Hdoc != nil {
+				end := redirect.Hdoc.End().Line()
 
-			for line := redirect.Hdoc.Pos().Line(); line <= end; line++ {
-				heredoc[line] = true
+				for line := redirect.Hdoc.Pos().Line(); line <= end; line++ {
+					heredoc[line] = true
+				}
 			}
-		}
 
-		return true
-	})
+			return true
+		},
+	)
 	offset, codeLines := uint(0), 0
 
-	for i, line := range bytes.Split(source, []byte("\n")) {
+	for i, line := range bytes.Split(
+		source,
+		[]byte("\n"),
+	) {
 		number := uint(i + 1)
 		columns := 0
 
@@ -54,7 +63,11 @@ func (a *analysis) checkLines(source []byte, tree *syntax.File) {
 
 		if columns > maxColumns {
 			a.report(
-				syntax.NewPos(offset, number, 1),
+				syntax.NewPos(
+					offset,
+					number,
+					1,
+				),
 				"SH008",
 				"Line exceeds 80 columns.",
 			)
@@ -70,7 +83,11 @@ func (a *analysis) checkLines(source []byte, tree *syntax.File) {
 	}
 
 	if codeLines > maxFileLines {
-		a.report(tree.Pos(), "SH010", "File exceeds 150 lines of code.")
+		a.report(
+			tree.Pos(),
+			"SH010",
+			"File exceeds 150 lines of code.",
+		)
 	}
 }
 
@@ -98,58 +115,94 @@ type scope struct {
 
 func (a *analysis) checkScope(root syntax.Node) {
 	c := scope{decisions: 1}
-	stack := make([]syntax.Node, 0)
-	syntax.Walk(root, func(node syntax.Node) bool {
-		if node == nil {
-			last := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
+	stack := make(
+		[]syntax.Node,
+		0,
+	)
+	syntax.Walk(
+		root,
+		func(node syntax.Node) bool {
+			if node == nil {
+				last := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
 
-			switch last.(type) {
-			case *syntax.IfClause,
-				*syntax.ForClause,
-				*syntax.WhileClause,
-				*syntax.CaseClause:
-				c.depth--
-			case *syntax.CmdSubst:
-				c.substitutions--
+				switch last.(type) {
+				case *syntax.IfClause,
+					*syntax.ForClause,
+					*syntax.WhileClause,
+					*syntax.CaseClause:
+					c.depth--
+				case *syntax.CmdSubst:
+					c.substitutions--
+				}
+
+				return true
 			}
 
+			if function, ok := node.(*syntax.FuncDecl); ok {
+				a.multiline(
+					function,
+					inlineRule,
+					"Expand function bodies across lines.",
+				)
+				a.checkScope(function.Body)
+				return false
+			}
+
+			stack = append(
+				stack,
+				node,
+			)
+			var parent syntax.Node
+
+			if len(stack) > 1 {
+				parent = stack[len(stack)-2]
+			}
+
+			_, function := root.(*syntax.Stmt)
+			a.checkStructure(
+				node,
+				&c,
+			)
+			a.checkExpressions(
+				node,
+				parent,
+				function,
+				&c,
+			)
 			return true
-		}
-
-		if function, ok := node.(*syntax.FuncDecl); ok {
-			a.multiline(function, inlineRule, "Expand function bodies across lines.")
-			a.checkScope(function.Body)
-			return false
-		}
-
-		stack = append(stack, node)
-		var parent syntax.Node
-
-		if len(stack) > 1 {
-			parent = stack[len(stack)-2]
-		}
-
-		_, function := root.(*syntax.Stmt)
-		a.checkStructure(node, &c)
-		a.checkExpressions(node, parent, function, &c)
-		return true
-	})
+		},
+	)
 
 	if _, topLevel := root.(*syntax.File); !topLevel && c.statements > maxStatements {
-		a.report(root.Pos(), "SH009", "Function exceeds 20 statements.")
+		a.report(
+			root.Pos(),
+			"SH009",
+			"Function exceeds 20 statements.",
+		)
 	}
 
 	if c.decisions > maxComplexity {
-		a.report(root.Pos(), "SH011", "Cyclomatic complexity exceeds five.")
+		a.report(
+			root.Pos(),
+			"SH011",
+			"Cyclomatic complexity exceeds five.",
+		)
 	}
 
 	if c.cognitive > maxComplexity {
-		a.report(root.Pos(), "SH012", "Cognitive complexity exceeds five.")
+		a.report(
+			root.Pos(),
+			"SH012",
+			"Cognitive complexity exceeds five.",
+		)
 	}
 }
 
-func (a *analysis) checkStructure(node syntax.Node, c *scope) {
+func (a *analysis) checkStructure(
+	node syntax.Node,
+	c *scope,
+) {
 	switch command := node.(type) {
 	case *syntax.Stmt:
 		c.statements++
@@ -157,10 +210,18 @@ func (a *analysis) checkStructure(node syntax.Node, c *scope) {
 
 		if command.Semicolon.IsValid() && command.Semicolon.Line() == line &&
 			a.hasTrailingStatement(command.Semicolon) {
-			a.report(command.Semicolon, inlineRule, "Use one statement per line.")
+			a.report(
+				command.Semicolon,
+				inlineRule,
+				"Use one statement per line.",
+			)
 		}
 	case *syntax.IfClause, *syntax.ForClause, *syntax.WhileClause, *syntax.CaseClause:
-		a.multiline(node, inlineRule, "Expand control flow across lines.")
+		a.multiline(
+			node,
+			inlineRule,
+			"Expand control flow across lines.",
+		)
 
 		if clause, ok := command.(*syntax.IfClause); ok &&
 			!clause.ThenPos.IsValid() {
@@ -198,25 +259,41 @@ func (a *analysis) checkStructure(node syntax.Node, c *scope) {
 		c.substitutions++
 
 		if c.substitutions > 1 {
-			a.report(node.Pos(), "SH019", "Avoid nested command substitutions.")
+			a.report(
+				node.Pos(),
+				"SH019",
+				"Avoid nested command substitutions.",
+			)
 		}
 	}
 }
 
-func (a *analysis) checkExpressions(node, parent syntax.Node, function bool, c *scope) {
+func (a *analysis) checkExpressions(
+	node,
+	parent syntax.Node,
+	function bool,
+	c *scope,
+) {
 	switch command := node.(type) {
 	case *syntax.BinaryCmd:
 		if command.Op == syntax.AndStmt || command.Op == syntax.OrStmt {
 			c.decisions++
 
-			if !isSameLogicalOperator(parent, command.Op) {
+			if !isSameLogicalOperator(
+				parent,
+				command.Op,
+			) {
 				c.cognitive++
 			}
 		}
 
 		if (command.Op == syntax.Pipe || command.Op == syntax.PipeAll) &&
 			pipelineSize(command) > maxPipeline {
-			a.report(command.Pos(), "SH023", "Pipeline exceeds three commands.")
+			a.report(
+				command.Pos(),
+				"SH023",
+				"Pipeline exceeds three commands.",
+			)
 		}
 	case *syntax.BinaryTest:
 		if command.Op == syntax.AndTest || command.Op == syntax.OrTest {
@@ -248,9 +325,17 @@ func (a *analysis) checkExpressions(node, parent syntax.Node, function bool, c *
 	}
 }
 
-func (a *analysis) multiline(node syntax.Node, id, message string) {
+func (a *analysis) multiline(
+	node syntax.Node,
+	id,
+	message string,
+) {
 	if node.Pos().Line() == node.End().Line() {
-		a.report(node.Pos(), id, message)
+		a.report(
+			node.Pos(),
+			id,
+			message,
+		)
 	}
 }
 
@@ -283,32 +368,44 @@ func (a *analysis) checkCall(call *syntax.CallExpr) {
 	}
 
 	for _, argument := range call.Args[1:] {
-		syntax.Walk(argument, func(node syntax.Node) bool {
-			if substitution, ok := node.(*syntax.CmdSubst); ok {
-				a.report(
-					substitution.Pos(),
-					"SH002",
-					"Assign substitutions before passing them.",
-				)
-				return false
-			}
+		syntax.Walk(
+			argument,
+			func(node syntax.Node) bool {
+				if substitution, ok := node.(*syntax.CmdSubst); ok {
+					a.report(
+						substitution.Pos(),
+						"SH002",
+						"Assign substitutions before passing them.",
+					)
+					return false
+				}
 
-			return true
-		})
+				return true
+			},
+		)
 	}
 }
 
 func (a *analysis) hasTrailingStatement(pos syntax.Pos) bool {
-	rest, _, _ := bytes.Cut(a.source[pos.Offset()+1:], []byte("\n"))
+	rest, _, _ := bytes.Cut(
+		a.source[pos.Offset()+1:],
+		[]byte("\n"),
+	)
 	fields := strings.Fields(string(rest))
 
-	if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
+	if len(fields) == 0 || strings.HasPrefix(
+		fields[0],
+		"#",
+	) {
 		return false
 	}
 
 	switch fields[0] {
 	case "then", "do", "fi", "done", "}", ")", ";;":
-		return len(fields) > 1 && fields[0] != ";;" && !strings.HasPrefix(fields[1], "#")
+		return len(fields) > 1 && fields[0] != ";;" && !strings.HasPrefix(
+			fields[1],
+			"#",
+		)
 	default:
 		return true
 	}
@@ -342,17 +439,23 @@ func hasSubstitution(word *syntax.Word) bool {
 	}
 
 	found := false
-	syntax.Walk(word, func(node syntax.Node) bool {
-		if _, ok := node.(*syntax.CmdSubst); ok {
-			found = true
-		}
+	syntax.Walk(
+		word,
+		func(node syntax.Node) bool {
+			if _, ok := node.(*syntax.CmdSubst); ok {
+				found = true
+			}
 
-		return !found
-	})
+			return !found
+		},
+	)
 	return found
 }
 
-func isSameLogicalOperator(parent syntax.Node, operator syntax.BinCmdOperator) bool {
+func isSameLogicalOperator(
+	parent syntax.Node,
+	operator syntax.BinCmdOperator,
+) bool {
 	binary, ok := parent.(*syntax.BinaryCmd)
 	return ok && binary.Op == operator
 }
@@ -373,11 +476,20 @@ func (a *analysis) checkEmbeddedProgram(call *syntax.CallExpr) {
 	for i := 1; i < len(call.Args)-1; i++ {
 		option := call.Args[i].Lit()
 
-		if option == "" || !strings.HasPrefix(option, "-") {
+		if option == "" || !strings.HasPrefix(
+			option,
+			"-",
+		) {
 			return
 		}
 
-		if strings.HasPrefix(option, "--") || !strings.ContainsRune(option, 'c') {
+		if strings.HasPrefix(
+			option,
+			"--",
+		) || !strings.ContainsRune(
+			option,
+			'c',
+		) {
 			continue
 		}
 
@@ -388,20 +500,26 @@ func (a *analysis) checkEmbeddedProgram(call *syntax.CallExpr) {
 		}
 
 		tree, parseErr := syntax.NewParser().
-			Parse(strings.NewReader(program), "embedded program")
+			Parse(
+				strings.NewReader(program),
+				"embedded program",
+			)
 
 		if parseErr != nil {
 			return
 		}
 
 		count := 0
-		syntax.Walk(tree, func(node syntax.Node) bool {
-			if _, ok := node.(*syntax.Stmt); ok {
-				count++
-			}
+		syntax.Walk(
+			tree,
+			func(node syntax.Node) bool {
+				if _, ok := node.(*syntax.Stmt); ok {
+					count++
+				}
 
-			return true
-		})
+				return true
+			},
+		)
 
 		if count > 1 {
 			a.report(
