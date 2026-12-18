@@ -2,7 +2,7 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "devDependencies": {
-    "@ast-grep/cli": "0.45.3",
+    "@ast-grep/cli": "0.51.3",
     "@biomejs/biome": "2.4.16",
     "jscpd": "5.4.3",
     "knip": "6.44.2",
