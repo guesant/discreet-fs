@@ -1,0 +1,97 @@
+.\" SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH DISCREETFS 1
+.SH NAME
+discreetfs \- browse and mount directory projections
+.SH SYNOPSIS
+.B discreetfs
+.RI [ --redact ]
+.RI [ command " [" options ]]
+.SH DESCRIPTION
+Without a command, start the terminal interface.
+Use
+.B discreetfs COMMAND \-\-help
+for command options, or
+.B discreetfs errors CODE
+for help with a diagnostic.
+Mounting requires Linux and FUSE 3.
+.SH MOUNTING
+.TP
+.B discreetfs mount SOURCE TARGET \-\-foreground
+Mount at an existing, empty directory. Ctrl+C stops the foreground mount.
+Use \-\-background for an independent mount or \-\-profile NAME to use saved settings.
+.TP
+.B discreetfs mount SOURCE \-\-temporary \-\-safe
+Create a private mount point for the foreground session and mount read-only.
+The temporary mount point is removed after the session ends. Use only
+\-\-safe to make a regular foreground mount read-only.
+.TP
+.B discreetfs mount\-all [NAME...]
+Start the named profiles, or all saved profiles, in the background.
+Each profile is attempted independently. A failed profile yields a nonzero exit status.
+.TP
+.B discreetfs suggest\-mount [NAME]
+Print an unused path to create before mounting. Use \-\-source SOURCE to avoid overlap.
+.TP
+.B discreetfs list
+List managed mounts. Use inspect, reload, or unmount with the mount target.
+The open and open\-terminal commands open a managed target in the desktop session.
+.SH PATHS
+.TP
+.B discreetfs translate to\-original SOURCE VIRTUAL_PATH
+Translate a relative virtual path to an original path.
+.TP
+.B discreetfs translate to\-virtual SOURCE ORIGINAL_PATH
+Print all virtual paths for an existing projected file or directory.
+Use \-\-absolute with \-\-target TARGET or \-\-profile NAME for absolute projected paths.
+.TP
+.B discreetfs copy\-path \-\-profile NAME ORIGINAL_PATH
+Copy an absolute projected path to the desktop clipboard.
+Use \-\-index N to choose among multiple paths in translation output order.
+.SH PROFILES
+Use profile save, list, show, delete, duplicate, and rename to manage saved configurations.
+Use profile export NAME [\-\-output FILE] and profile import FILE for JSON transfer.
+A dash reads the import from standard input.
+.SH DIAGNOSTICS
+.TP
+.B discreetfs doctor [TARGET]
+Check the installation, FUSE, managed mounts, and available integration tools.
+With a target, also check for processes using the mount.
+.TP
+.B discreetfs audit \-\-profile NAME
+Check directory permissions and scan the source for problematic symbolic links.
+Alternatively, provide \-\-source SOURCE and \-\-target TARGET.
+.TP
+.B discreetfs usage TARGET
+Look for processes using a managed mount. Visibility may be partial.
+Close applications using the mount before running a normal unmount.
+.TP
+.B discreetfs recover TARGET
+Preview cleanup for a disconnected mount or invalid mounted configuration.
+Use \-\-apply to perform a normal unmount and \-\-profile NAME to remount from saved settings.
+.TP
+.B discreetfs diagnostics preview
+Review redacted JSON. Use diagnostics bundle to export JSON or diagnostics issue
+to generate a Markdown issue draft. Both accept \-\-output FILE.
+.TP
+.B discreetfs setup\-dependencies
+Show how to install the FUSE 3 helper using detected package managers.
+.SH PRIVACY
+Use \-\-redact to conceal identifying names and paths in output.
+Use mount \-\-safe to prevent writes through a foreground mount.
+Use privacy applications, detect, and coverage to inspect local components.
+Use privacy audit SOURCE to review known exposure surfaces.
+Use privacy exclude PROVIDER SOURCE to preview a preventive exclusion.
+Use privacy cleanup PROVIDER PATH to preview existing references.
+Review the preview and pass its confirmation code with \-\-confirm where supported.
+Use privacy prepare SOURCE to create a private source with selected exclusions.
+Use privacy template, demo, or tutorial to explore the workflow.
+.SH SHELL COMPLETION
+Run
+.B discreetfs completion install SHELL
+and start a new shell, or use
+.B discreetfs completion SHELL
+to print the script.
+.SH SEE ALSO
+.BR fusermount3 (1),
+.BR mount (8)

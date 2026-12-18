@@ -48,10 +48,9 @@ func (h Handler) Serve(
 		ctx,
 		config,
 		func(ctx context.Context) (*projection.Node, error) {
-			return h.Preview.Preview(
+			return h.Preview.PreviewConfig(
 				ctx,
-				config.Source,
-				config.Projection,
+				config,
 			)
 		},
 		ready,

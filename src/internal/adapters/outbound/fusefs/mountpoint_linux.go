@@ -20,8 +20,10 @@ import (
 	"errors"
 	"os"
 
-	native "github.com/moby/sys/mountinfo"
 	"golang.org/x/sys/unix"
+
+	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/filesystem"
+	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 )
 
 func lockMountPoint(target string) (*os.File, error) {
@@ -36,28 +38,25 @@ func lockMountPoint(target string) (*os.File, error) {
 		int(dir.Fd()),
 		unix.LOCK_EX|unix.LOCK_NB,
 	); err != nil {
+		if errors.Is(
+			err,
+			unix.EWOULDBLOCK,
+		) {
+			err = errors.Join(
+				mount.ErrMountBusy,
+				err,
+			)
+		}
+
 		return nil, errors.Join(
 			err,
 			dir.Close(),
 		)
 	}
 
-	entries, err := native.GetMounts(
-		func(info *native.Info) (skip, stop bool) {
-			return info.Mountpoint != target, info.Mountpoint == target
-		},
-	)
-
-	if err != nil {
+	if err := filesystem.CheckMountConflict(target); err != nil {
 		return nil, errors.Join(
 			err,
-			dir.Close(),
-		)
-	}
-
-	if len(entries) != 0 {
-		return nil, errors.Join(
-			errors.New("mount point already hosts a filesystem"),
 			dir.Close(),
 		)
 	}

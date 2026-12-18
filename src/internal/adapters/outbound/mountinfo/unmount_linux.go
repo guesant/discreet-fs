@@ -19,7 +19,9 @@ package mountinfo
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
+	"strings"
 
 	native "github.com/moby/sys/mountinfo"
 
@@ -32,6 +34,40 @@ func (Unmounter) Unmount(
 	ctx context.Context,
 	active mount.Active,
 ) error {
+	if err := Verify(active); err != nil {
+		return err
+	}
+
+	// #nosec G204 -- The helper is fixed and the verified target follows the option terminator.
+	command := exec.CommandContext(
+		ctx,
+		"fusermount3",
+		"-u",
+		"--",
+		active.Target,
+	)
+	command.Env = append(
+		os.Environ(),
+		"LC_ALL=C",
+	)
+	output, err := command.CombinedOutput()
+
+	if err != nil && strings.Contains(
+		string(output),
+		"Device or resource busy",
+	) {
+		return mount.ErrMountBusy
+	}
+
+	if err != nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+
+	return err
+}
+
+// Verify checks that the managed mount still occupies the target.
+func Verify(active mount.Active) error {
 	entries, err := native.GetMounts(
 		func(info *native.Info) (skip, stop bool) {
 			return info.Mountpoint != active.Target, false
@@ -50,12 +86,5 @@ func (Unmounter) Unmount(
 		return errors.New("managed mount changed or is covered")
 	}
 
-	// #nosec G204 -- The helper is fixed and the verified target follows the option terminator.
-	return exec.CommandContext(
-		ctx,
-		"fusermount3",
-		"-u",
-		"--",
-		active.Target,
-	).Run()
+	return nil
 }

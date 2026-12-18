@@ -48,6 +48,60 @@ func profileDirectory() (string, error) {
 	), nil
 }
 
+func lockProfiles(ctx context.Context) (func() error, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	dir, err := profileDirectory()
+
+	if err != nil {
+		return nil, err
+	}
+
+	if err := os.MkdirAll(
+		dir,
+		profileDirectoryMode,
+	); err != nil {
+		return nil, err
+	}
+
+	root, err := os.OpenRoot(dir)
+
+	if err != nil {
+		return nil, err
+	}
+
+	file, err := root.OpenFile(
+		".lock",
+		os.O_CREATE|os.O_RDWR,
+		profileFileMode,
+	)
+
+	if err != nil {
+		return nil, errors.Join(
+			err,
+			root.Close(),
+		)
+	}
+
+	if err := root.Close(); err != nil {
+		return nil, errors.Join(
+			err,
+			file.Close(),
+		)
+	}
+
+	if err := lockProfileFile(file); err != nil {
+		return nil, errors.Join(
+			err,
+			file.Close(),
+		)
+	}
+
+	return file.Close, nil
+}
+
 func profilePath(name string) (string, error) {
 	if err := mount.ValidateProfileName(name); err != nil {
 		return "", err
@@ -68,6 +122,112 @@ func profilePath(name string) (string, error) {
 func (Profiles) Save(
 	ctx context.Context,
 	profile mount.Profile,
+) error {
+	return Profiles{}.save(
+		ctx,
+		profile,
+		false,
+	)
+}
+
+func (Profiles) Create(
+	ctx context.Context,
+	profile mount.Profile,
+) error {
+	return Profiles{}.save(
+		ctx,
+		profile,
+		true,
+	)
+}
+
+func (p Profiles) save(
+	ctx context.Context,
+	profile mount.Profile,
+	exclusive bool,
+) (result error) {
+	unlock, err := lockProfiles(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		result = errors.Join(
+			result,
+			unlock(),
+		)
+	}()
+	return p.write(
+		ctx,
+		profile,
+		exclusive,
+	)
+}
+
+func (p Profiles) Rename(
+	ctx context.Context,
+	from,
+	to string,
+) (result error) {
+	oldPath, err := profilePath(from)
+
+	if err != nil {
+		return err
+	}
+
+	newPath, err := profilePath(to)
+
+	if err != nil {
+		return err
+	}
+
+	unlock, err := lockProfiles(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		result = errors.Join(
+			result,
+			unlock(),
+		)
+	}()
+
+	profile, err := p.Get(
+		ctx,
+		from,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	profile.Name = to
+
+	if err := p.write(
+		ctx,
+		profile,
+		true,
+	); err != nil {
+		return err
+	}
+
+	if err := os.Remove(oldPath); err != nil {
+		return errors.Join(
+			err,
+			os.Remove(newPath),
+		)
+	}
+
+	return nil
+}
+
+func (Profiles) write(
+	ctx context.Context,
+	profile mount.Profile,
+	exclusive bool,
 ) (result error) {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -130,6 +290,13 @@ func (Profiles) Save(
 
 	if err := file.Close(); err != nil {
 		return err
+	}
+
+	if exclusive {
+		return os.Link(
+			file.Name(),
+			path,
+		)
 	}
 
 	return os.Rename(
@@ -197,7 +364,7 @@ func (Profiles) Get(
 func (Profiles) Delete(
 	ctx context.Context,
 	name string,
-) error {
+) (result error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -208,6 +375,18 @@ func (Profiles) Delete(
 		return err
 	}
 
+	unlock, err := lockProfiles(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		result = errors.Join(
+			result,
+			unlock(),
+		)
+	}()
 	return os.Remove(path)
 }
 
@@ -253,3 +432,5 @@ func (Profiles) List(ctx context.Context) ([]string, error) {
 
 	return names, nil
 }
+
+const profileFileMode = 0o600

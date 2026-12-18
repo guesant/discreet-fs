@@ -6,6 +6,7 @@ tasks = {
     }
     inputs = [
       "src/**/*.go",
+      "src/**/*.1",
       "go.mod",
       "go.sum",
       ".config/mise/config.toml",

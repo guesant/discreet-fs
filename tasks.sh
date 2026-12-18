@@ -72,11 +72,6 @@ dispatch_special_task() {
   shift
 
   case ${command} in
-    clean)
-      run_task \
-        bash \
-        .config/lima/guest-clean.sh
-      ;;
     mod-tidy)
       run_task \
         go \
@@ -119,6 +114,14 @@ dispatch_task() {
     return
   fi
 
+  if [[ ${command} == clean ]]; then
+    run_task \
+      bash \
+      .config/lima/guest-clean.sh
+
+    return
+  fi
+
   # shellcheck disable=SC2310 # This predicate has no fallible side effects.
   if is_builtin_task "${command}"; then
     dispatch_special_task "${command}" "$@"
@@ -137,7 +140,7 @@ is_builtin_task() {
   local command=$1
 
   case ${command} in
-    clean | test | run | exec | mod-tidy)
+    test | run | exec | mod-tidy)
       return 0
       ;;
     *)

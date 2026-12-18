@@ -30,7 +30,8 @@ const (
 )
 
 type Config struct {
-	Source     string             `json:"source"`
+	Source     string             `json:"source,omitempty"`
+	Sources    []Source           `json:"sources,omitempty"`
 	Target     string             `json:"target"`
 	Projection projection.Options `json:"projection"`
 	Mode       Mode               `json:"mode,omitempty"`
@@ -46,8 +47,16 @@ func (c Config) Validated() (Config, error) {
 }
 
 func (c Config) WithProjectionDefaults() (Config, error) {
-	if c.Source == "" || c.Target == "" {
-		return Config{}, errors.New("source and mount point are required")
+	if c.Target == "" {
+		return Config{}, errors.New("mount point is required")
+	}
+
+	if (c.Source == "") == (len(c.Sources) == 0) {
+		return Config{}, errors.New("provide either source or sources")
+	}
+
+	if err := ValidateSources(c.Sources); err != nil {
+		return Config{}, err
 	}
 
 	options, err := c.Projection.Validated()

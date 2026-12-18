@@ -16,9 +16,19 @@
 
 package outbound
 
-import "context"
+import (
+	"context"
+
+	"github.com/guesant/discreet-fs/src/internal/domain/mount"
+	"github.com/guesant/discreet-fs/src/internal/domain/projection"
+)
 
 type DirectoryDiscovery interface {
+	Projects(
+		context.Context,
+		[]mount.Source,
+		string,
+	) ([]projection.Project, error)
 	Directories(
 		ctx context.Context,
 		source string,

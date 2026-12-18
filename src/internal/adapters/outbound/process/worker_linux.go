@@ -151,6 +151,10 @@ func readReadiness(reader *os.File) error {
 		)
 	}
 
+	if string(message[:3]) == "err" && message[4] == '\n' {
+		return mount.StartupFailure(message[3])
+	}
+
 	if string(message) != Ready {
 		return errors.New("background mount returned an invalid readiness message")
 	}

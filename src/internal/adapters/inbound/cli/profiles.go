@@ -20,7 +20,11 @@ import (
 	"encoding/json"
 	"fmt"
 
+	profiletransfer "github.com/guesant/discreet-fs/src/internal/application/commands/profile"
+
 	"github.com/spf13/cobra"
+
+	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/desktop"
 
 	"github.com/guesant/discreet-fs/src/internal/application/ports/inbound"
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
@@ -94,6 +98,12 @@ func newProfileCommand(
 				)
 			}
 
+			if Redacted(cmd) {
+				for i := range profiles {
+					profiles[i] = profiletransfer.Redacted
+				}
+			}
+
 			if structured {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(profiles)
 			}
@@ -141,31 +151,25 @@ func newProfileCommand(
 				"",
 				"  ",
 			)
+
+			if Redacted(cmd) {
+				profile.Name = profiletransfer.Redacted
+				profile.Config = profiletransfer.HideConfig(profile.Config)
+			}
+
 			return output.Encode(profile)
 		},
 	}
-	remove := &cobra.Command{
-		Use:   "delete NAME",
-		Short: "Delete a saved mount configuration",
-		Args:  namedProfileArgs(1),
-		RunE: func(
-			cmd *cobra.Command,
-			args []string,
-		) error {
-			return profileError(
-				"could not delete mount profile",
-				commands.Delete(
-					cmd.Context(),
-					args[0],
-				),
-			)
-		},
-	}
+	remove := deleteProfileCommand(commands)
 	group.AddCommand(
 		save,
 		list,
 		show,
 		remove,
+	)
+	addProfileTransfer(
+		group,
+		profiletransfer.Transfer{Commands: commands, Queries: queries},
 	)
 	return group
 }
@@ -196,8 +200,39 @@ func profileError(
 	err error,
 ) error {
 	if err != nil {
-		return &CommandError{Message: message, Cause: err}
+		return transferErrorWithFallback(
+			err,
+			message+". Check the profile name and file permissions.",
+		)
 	}
 
 	return nil
+}
+
+func deleteProfileCommand(commands inbound.ProfileCommands) *cobra.Command {
+	return &cobra.Command{
+		Use:   "delete NAME",
+		Short: "Delete a saved mount configuration",
+		Args:  namedProfileArgs(1),
+		RunE: func(
+			cmd *cobra.Command,
+			args []string,
+		) error {
+			if err := desktop.CheckProfileRemoval(args[0]); err != nil {
+				return nativeOutput(
+					cmd,
+					"",
+					err,
+				)
+			}
+
+			return profileError(
+				"could not delete mount profile",
+				commands.Delete(
+					cmd.Context(),
+					args[0],
+				),
+			)
+		},
+	}
 }

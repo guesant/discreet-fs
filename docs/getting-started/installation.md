@@ -86,3 +86,9 @@ Builds with cgo enabled may also require a C compiler.
 
 Use the [quick-start tutorial](quick-start.md) to try a projection or the
 [development workflow](../development/README.md) to run the project checks.
+
+See [Linux desktop integrations](../guides/native-integrations.md) for the
+application launcher, Dolphin actions and systemd user services.
+
+Linux packages install the `discreetfs(1)` manual. Portable Linux archives
+include `discreetfs.1` for use with `man -l ./discreetfs.1`.

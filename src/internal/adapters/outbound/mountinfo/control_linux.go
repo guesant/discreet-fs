@@ -42,12 +42,19 @@ func (Control) Config(
 		nil,
 	)
 
+	if errors.Is(
+		err,
+		unix.ENODATA,
+	) {
+		return mount.Config{}, mount.ErrInvalidMount
+	}
+
 	if err != nil {
 		return mount.Config{}, err
 	}
 
 	if size == 0 || size > 64<<10 {
-		return mount.Config{}, errors.New("invalid mounted configuration size")
+		return mount.Config{}, mount.ErrInvalidMount
 	}
 
 	buffer := make(
@@ -70,10 +77,16 @@ func (Control) Config(
 		buffer[:length],
 		&config,
 	); err != nil {
-		return mount.Config{}, err
+		return mount.Config{}, mount.ErrInvalidMount
 	}
 
-	return config.Validated()
+	validated, err := config.Validated()
+
+	if err != nil {
+		return mount.Config{}, mount.ErrInvalidMount
+	}
+
+	return validated, nil
 }
 
 func (Control) Reload(

@@ -31,12 +31,38 @@ const maxPathBytes = 4096
 type Node struct {
 	Name     string  `json:"name"`
 	Source   string  `json:"source,omitempty"`
+	RealPath string  `json:"-"`
 	Children []*Node `json:"children,omitempty"`
 	index    map[string]*Node
 }
 
 func Build(
 	names []string,
+	options Options,
+) (*Node, error) {
+	projects := make(
+		[]Project,
+		len(names),
+	)
+
+	for i, name := range names {
+		projects[i] = Project{Name: name, Source: name}
+	}
+
+	return BuildProjects(
+		projects,
+		options,
+	)
+}
+
+type Project struct {
+	Name     string
+	Source   string
+	RealPath string
+}
+
+func BuildProjects(
+	projects []Project,
 	options Options,
 ) (*Node, error) {
 	options, err := options.Validated()
@@ -48,11 +74,13 @@ func Build(
 	var prefixes trie.Prefixes
 	normalized := make(
 		[]string,
-		len(names),
+		len(projects),
 	)
 
-	for i, name := range names {
-		if !validName(name) {
+	for i, project := range projects {
+		name := project.Name
+
+		if !ValidName(name) {
 			return nil, TreeError("source directory name cannot be projected")
 		}
 
@@ -74,11 +102,11 @@ func Build(
 		)
 	}
 
-	for i, name := range names {
+	for i, project := range projects {
 		if options.Strategy != Expanded {
 			if err := compact.insert(
 				prefixes.Shortest(normalized[i]),
-				name,
+				project,
 			); err != nil {
 				return nil, err
 			}
@@ -87,7 +115,7 @@ func Build(
 		if options.Strategy != Compact {
 			if err := expanded.insert(
 				normalized[i],
-				name,
+				project,
 			); err != nil {
 				return nil, err
 			}
@@ -118,9 +146,10 @@ func (n *Node) add(
 }
 
 func (n *Node) insert(
-	prefix,
-	source string,
+	prefix string,
+	project Project,
 ) error {
+	source := project.Name
 	length := len(n.Name)
 
 	for _, char := range prefix {
@@ -156,8 +185,8 @@ func (n *Node) insert(
 
 	n.add(
 		source,
-		source,
-	)
+		project.Source,
+	).RealPath = project.RealPath
 	return nil
 }
 

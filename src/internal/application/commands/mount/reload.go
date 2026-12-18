@@ -19,6 +19,8 @@ package mount
 import (
 	"context"
 
+	"github.com/guesant/discreet-fs/src/internal/domain/mount"
+
 	"github.com/guesant/discreet-fs/src/internal/application/ports/inbound"
 	"github.com/guesant/discreet-fs/src/internal/application/ports/outbound"
 )
@@ -39,6 +41,10 @@ func (r Reload) Reload(
 
 	if err != nil {
 		return err
+	}
+
+	if active.State == "disconnected" {
+		return mount.ErrDisconnected
 	}
 
 	return r.Control.Reload(

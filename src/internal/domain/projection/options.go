@@ -57,7 +57,7 @@ func (o Options) Validated() (Options, error) {
 			o.ExpandedName = "Expanded"
 		}
 
-		if !validName(o.CompactName) || !validName(o.ExpandedName) {
+		if !ValidName(o.CompactName) || !ValidName(o.ExpandedName) {
 			return Options{}, errors.New("invalid custom projection name")
 		}
 
@@ -71,7 +71,7 @@ func (o Options) Validated() (Options, error) {
 	return o, nil
 }
 
-func validName(name string) bool {
+func ValidName(name string) bool {
 	return len(name) > 0 && len(name) <= 255 && utf8.ValidString(name) &&
 		name != "." && name != ".." && !strings.ContainsAny(
 		name,

@@ -99,17 +99,12 @@ func (p *liveProjection) watch(
 				err,
 			)
 		case <-ticker.C:
-			current, err := os.Stat(p.config.Source)
-
-			if err != nil {
-				p.stale.Store(true)
+			if len(p.config.Sources) > 0 {
+				p.refreshAfterChange(ctx)
 				continue
 			}
 
-			if last != nil && os.SameFile(
-				last,
-				current,
-			) && last.ModTime().Equal(current.ModTime()) {
+			if !p.sourceChanged(last) {
 				continue
 			}
 		}
@@ -119,7 +114,12 @@ func (p *liveProjection) watch(
 }
 
 func (p *liveProjection) refreshAfterChange(ctx context.Context) os.FileInfo {
-	current, err := os.Stat(p.config.Source)
+	var current os.FileInfo
+	var err error
+
+	if p.config.Source != "" {
+		current, err = os.Stat(p.config.Source)
+	}
 
 	if err != nil {
 		slog.DebugContext(
@@ -155,4 +155,18 @@ func (p *liveProjection) refresh(ctx context.Context) error {
 	p.root.Store(root)
 	p.rootNode.prune(root)
 	return nil
+}
+
+func (p *liveProjection) sourceChanged(last os.FileInfo) bool {
+	current, err := os.Stat(p.config.Source)
+
+	if err != nil {
+		p.stale.Store(true)
+		return false
+	}
+
+	return last == nil || !os.SameFile(
+		last,
+		current,
+	) || !last.ModTime().Equal(current.ModTime())
 }

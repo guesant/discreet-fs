@@ -19,10 +19,20 @@ package inbound
 import (
 	"context"
 
+	"github.com/guesant/discreet-fs/src/internal/domain/mount"
+
 	"github.com/guesant/discreet-fs/src/internal/domain/projection"
 )
 
 type ProjectionPreview interface {
+	PreviewConfig(
+		context.Context,
+		mount.Config,
+	) (*projection.Node, error)
+	DiscoverConfig(
+		context.Context,
+		mount.Config,
+	) ([]string, error)
 	Preview(
 		ctx context.Context,
 		source string,

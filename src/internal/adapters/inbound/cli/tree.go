@@ -22,19 +22,28 @@ import (
 	"fmt"
 	"io"
 
+	profiletransfer "github.com/guesant/discreet-fs/src/internal/application/commands/profile"
+
 	"github.com/spf13/cobra"
 
 	"github.com/guesant/discreet-fs/src/internal/application/ports/inbound"
 	"github.com/guesant/discreet-fs/src/internal/domain/projection"
 )
 
-func newTreeCommand(query inbound.ProjectionPreview) *cobra.Command {
+func newTreeCommand(
+	query inbound.ProjectionPreview,
+	profiles inbound.ProfileQueries,
+) *cobra.Command {
+	var profile string
 	var options projection.Options
 	var jsonOutput bool
 	cmd := &cobra.Command{
-		Use:   "tree SOURCE",
+		Use:   "tree [SOURCE]",
 		Short: "Preview a source directory projection",
-		Args:  exactArgs(1),
+		Args: profileArgs(
+			1,
+			0,
+		),
 		RunE: func(
 			cmd *cobra.Command,
 			args []string,
@@ -46,14 +55,41 @@ func newTreeCommand(query inbound.ProjectionPreview) *cobra.Command {
 				return err
 			}
 
-			root, err := query.Preview(
-				cmd.Context(),
-				args[0],
-				options,
-			)
+			var root *projection.Node
+			var err error
+
+			if cmd.Flags().Changed(profileCommandName) {
+				config, loadErr := mountProfile(
+					cmd,
+					profiles,
+					profile,
+				)
+
+				if loadErr != nil {
+					return loadErr
+				}
+
+				root, err = query.PreviewConfig(
+					cmd.Context(),
+					config,
+				)
+			} else {
+				root, err = query.Preview(
+					cmd.Context(),
+					args[0],
+					options,
+				)
+			}
 
 			if err != nil {
 				return projectionError(err)
+			}
+
+			if Redacted(cmd) {
+				root = hideTree(
+					root,
+					true,
+				)
 			}
 
 			if jsonOutput {
@@ -76,6 +112,10 @@ func newTreeCommand(query inbound.ProjectionPreview) *cobra.Command {
 		jsonFlag,
 		false,
 		jsonFlagHelp,
+	)
+	addProfileFlag(
+		cmd,
+		&profile,
 	)
 	return cmd
 }
@@ -171,4 +211,34 @@ func projectionError(err error) error {
 	}
 
 	return &CommandError{Message: message, Cause: err}
+}
+
+func hideTree(
+	node *projection.Node,
+	root bool,
+) *projection.Node {
+	copyNode := *node
+
+	if !root {
+		copyNode.Name = profiletransfer.Redacted
+	}
+
+	if node.Source != "" {
+		copyNode.Source = profiletransfer.Redacted
+		copyNode.RealPath = ""
+	}
+
+	copyNode.Children = nil
+
+	for _, child := range node.Children {
+		copyNode.Children = append(
+			copyNode.Children,
+			hideTree(
+				child,
+				false,
+			),
+		)
+	}
+
+	return &copyNode
 }

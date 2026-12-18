@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Gabriel R. Antunes
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Name=DiscreetFS
+Exec=/usr/bin/discreetfs
+TryExec=/usr/bin/discreetfs
+Terminal=true
+Icon=io.github.guesant.discreetfs
+Categories=Utility;
+Actions=Mounts;Doctor;
+
+[Desktop Action Mounts]
+Name=List active mounts
+Exec=/usr/bin/discreetfs desktop report list
+
+[Desktop Action Doctor]
+Name=Run DiscreetFS diagnostics
+Exec=/usr/bin/discreetfs desktop report doctor

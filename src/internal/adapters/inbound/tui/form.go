@@ -25,6 +25,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/filesystem"
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 	"github.com/guesant/discreet-fs/src/internal/domain/projection"
 )
@@ -161,6 +162,30 @@ func (m *model) edit(key tea.KeyPressMsg) tea.Cmd {
 	}
 
 	switch name {
+	case "ctrl+t":
+		if !f.preview {
+			return m.reviewForm(true)
+		}
+	case "ctrl+s":
+		if !f.preview {
+			suggestion, err := filesystem.SuggestMountPoint(
+				m.ctx,
+				"discreetfs",
+				expandHome(f.fields[sourceField].input.Value()),
+			)
+
+			if err != nil {
+				m.status, m.statusError = "Could not suggest a mount point. "+
+					"Check directory access or choose a target outside "+
+					"the source.", true
+				return nil
+			}
+
+			m.status, m.statusError = "Create this directory before mounting, or "+
+				"choose an existing empty directory.", false
+			f.fields[targetField].input.SetValue(suggestion)
+			f.row = targetField
+		}
 	case keyTab, keyDown:
 		f.moveFocus(1)
 	case keyBackTab, "up":
@@ -223,7 +248,7 @@ func (m *model) activateControl() tea.Cmd {
 	switch f.row {
 	case confirmForm:
 		m.status, m.statusError = "", false
-		return m.reviewForm()
+		return m.reviewForm(false)
 	case browseSource, browseTarget:
 		return m.browseField()
 	default:
@@ -236,7 +261,7 @@ func (m *model) activateControl() tea.Cmd {
 	return nil
 }
 
-func (m *model) reviewForm() tea.Cmd {
+func (m *model) reviewForm(temporary bool) tea.Cmd {
 	f := m.form
 	options := projection.Options{
 		Strategy: projection.Strategy(
@@ -272,6 +297,17 @@ func (m *model) reviewForm() tea.Cmd {
 		)
 	}
 
+	if temporary {
+		config := mount.Config{
+			Source:     source,
+			Projection: options,
+			Mode:       mount.Foreground,
+			ReadOnly:   true,
+		}
+		m.applyResult(result{screen: review, config: &config, temporary: true})
+		return nil
+	}
+
 	mode := mount.Mode(f.fields[executionField].options[f.fields[executionField].value])
 	config, err := (mount.Config{
 		Source:     source,
@@ -297,9 +333,9 @@ func (m *model) reviewForm() tea.Cmd {
 		if err != nil {
 			return result{
 				err: err,
-				status: "Could not validate mount configuration. " +
-					"Choose an accessible source " +
-					"and an empty, separate mount point.",
+				status: "Could not validate mount configuration. " + mount.Recovery(
+					err,
+				),
 			}
 		}
 

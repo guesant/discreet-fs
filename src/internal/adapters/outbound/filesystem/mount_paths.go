@@ -29,28 +29,45 @@ import (
 type MountPaths struct{}
 
 func (MountPaths) ValidateMountPaths(config mount.Config) (mount.Config, error) {
-	source, err := absoluteDirectory(config.Source)
+	var source string
 
-	if err != nil {
-		return mount.Config{}, mount.PathError("source must be an accessible directory")
+	if len(config.Sources) == 0 {
+		var err error
+		source, err = absoluteDirectory(config.Source)
+
+		if err != nil {
+			return mount.Config{}, mount.PathError(
+				sourceMustBeAnAccessibleDirectoryText,
+			)
+		}
 	}
 
 	target, err := absoluteDirectory(config.Target)
 
 	if err != nil {
+		if absolute, absErr := filepath.Abs(config.Target); absErr == nil {
+			if conflict := CheckMountConflict(absolute); errors.Is(
+				conflict,
+				mount.ErrMountBusy,
+			) {
+				return mount.Config{}, conflict
+			}
+		}
+
 		return mount.Config{}, mount.PathError(
 			"mount point must be an accessible directory",
 		)
 	}
 
-	if contains(
+	if err := CheckMountConflict(target); err != nil {
+		return mount.Config{}, err
+	}
+
+	if source != "" && sourceOverlap(
 		source,
 		target,
-	) || contains(
-		target,
-		source,
 	) {
-		return mount.Config{}, mount.PathError("source and mount point must be disjoint")
+		return mount.Config{}, mount.PathError(sourceAndMountPointMustBeDisjointText)
 	}
 
 	// #nosec G304 -- The canonical mount point is verified as a directory above.
@@ -63,8 +80,18 @@ func (MountPaths) ValidateMountPaths(config mount.Config) (mount.Config, error) 
 	_, readErr := dir.Readdirnames(1)
 	closeErr := dir.Close()
 
-	if readErr != io.EOF {
-		return mount.Config{}, mount.PathError("mount point must be empty")
+	if readErr == nil {
+		return mount.Config{}, errors.Join(
+			mount.ErrMountBusy,
+			mount.PathError("mount point must be empty"),
+		)
+	}
+
+	if !errors.Is(
+		readErr,
+		io.EOF,
+	) {
+		return mount.Config{}, mount.PathError("cannot read mount point")
 	}
 
 	if closeErr != nil {
@@ -111,6 +138,11 @@ func contains(
 	)
 	return err == nil && relative != ".." && !strings.HasPrefix(
 		relative,
-		"../",
+		".."+string(filepath.Separator),
 	)
 }
+
+const (
+	sourceAndMountPointMustBeDisjointText = "source and mount point must be disjoint"
+	sourceMustBeAnAccessibleDirectoryText = "source must be an accessible directory"
+)

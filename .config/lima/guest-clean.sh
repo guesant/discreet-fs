@@ -19,7 +19,12 @@ set -euo pipefail
 
 for directory in .build .cache; do
   if [[ -e ${directory} || -L ${directory} ]]; then
-    chmod -R u+rwX -- "${directory}"
+    chmod \
+      -R \
+      u+rwX \
+      -- \
+      "${directory}"
+
     rm -rf -- "${directory}"
   fi
 done

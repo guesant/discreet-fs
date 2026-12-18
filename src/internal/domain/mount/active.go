@@ -33,3 +33,11 @@ const (
 )
 
 const StatusAttribute = "user.discreetfs.status"
+
+const (
+	StateMounted      = "mounted"
+	StateDisconnected = "disconnected"
+	StateCovered      = "covered"
+	StateInaccessible = "inaccessible"
+	StateInvalid      = "invalid"
+)
