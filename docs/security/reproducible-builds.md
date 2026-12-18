@@ -14,12 +14,22 @@ Run the following inside each guest checkout:
 
 ```bash
 export GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v1.0.0
-bash .tools/release/reproduce.sh .build/binary-hashes.txt
+bash tools/release/reproduce.sh .build/binary-hashes.txt
 ```
 
-Before running, confirm that `git rev-parse HEAD` prints the published
-commit in both workspaces. Compare the two `.build/binary-hashes.txt`
-files with `diff -u`. The build uses `-trimpath`, read-only module
+Before running, confirm the published commit in both workspaces:
+
+```bash
+git rev-parse HEAD
+```
+
+Compare the two `.build/binary-hashes.txt` files with:
+
+```bash
+diff -u .build/binary-hashes.txt /path/to/other/.build/binary-hashes.txt
+```
+
+The build uses `-trimpath`, read-only module
 resolution, default target architecture features, explicit `CGO_ENABLED=0`,
 and VCS metadata from a clean checkout. The build script sets UTC and the C
 locale, controls file permissions, and derives `SOURCE_DATE_EPOCH` from
@@ -39,8 +49,14 @@ images, test container images, native libraries and filesystem metadata can
 introduce differences. Signed or notarized artifacts may also include
 time-dependent cryptographic evidence.
 
-If binary hashes differ, compare Go versions, `go version -m` output,
-VCS metadata, working trees, module checksums, target flags and runner
-images. Diffoscope can help inspect package differences when available.
+If binary hashes differ, compare Go versions, VCS metadata, working trees,
+module checksums, target flags and runner images. Inspect binary build details
+with this command:
+
+```bash
+go version -m PATH_TO_BINARY
+```
+
+Diffoscope can help inspect package differences when available.
 Future cgo builds should record and pin the native compiler, SDK and
 runtime dependencies before extending the reproducibility gate.

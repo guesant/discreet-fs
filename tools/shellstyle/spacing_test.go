@@ -27,59 +27,119 @@ import (
 func TestFixStatementSpacing(t *testing.T) {
 	source := []byte("#!/bin/bash\ncp a b\ncp c d\nchmod 0644 x y z\n")
 	want := []byte("#!/bin/bash\ncp a b\n\ncp c d\n\nchmod 0644 x y z\n")
-	tree := parseFixture(t, source)
+	tree := parseFixture(
+		t,
+		source,
+	)
 
-	fixed := fixStatementSpacing(source, tree)
+	fixed := fixStatementSpacing(
+		source,
+		tree,
+	)
 
-	if !bytes.Equal(fixed, want) {
-		t.Fatalf("unexpected fixed source:\n%s", fixed)
+	if !bytes.Equal(
+		fixed,
+		want,
+	) {
+		t.Fatalf(
+			"unexpected fixed source:\n%s",
+			fixed,
+		)
 	}
 
-	fixedTree := parseFixture(t, fixed)
+	fixedTree := parseFixture(
+		t,
+		fixed,
+	)
 
-	if again := fixStatementSpacing(fixed, fixedTree); !bytes.Equal(again, fixed) {
+	if again := fixStatementSpacing(
+		fixed,
+		fixedTree,
+	); !bytes.Equal(
+		again,
+		fixed,
+	) {
 		t.Fatal("spacing fix is not idempotent")
 	}
 
-	findings, inspectErr := inspect(fixed, fixtureName)
+	findings, inspectErr := inspect(
+		fixed,
+		fixtureName,
+	)
 
 	if inspectErr != nil {
 		t.Fatal(inspectErr)
 	}
 
-	if slices.ContainsFunc(findings, func(item diagnostic) bool {
-		return item.id == spacingRule
-	}) {
-		t.Fatalf("spacing violation remains: %#v", findings)
+	if slices.ContainsFunc(
+		findings,
+		func(item diagnostic) bool {
+			return item.id == spacingRule
+		},
+	) {
+		t.Fatalf(
+			"spacing violation remains: %#v",
+			findings,
+		)
 	}
 }
 
 func TestFixStatementSpacingKeepsCommentsWithCommand(t *testing.T) {
 	source := []byte("run() {\n  first\n  # explain second\n  second\n}\n")
 	want := []byte("run() {\n  first\n\n  # explain second\n  second\n}\n")
-	tree := parseFixture(t, source)
+	tree := parseFixture(
+		t,
+		source,
+	)
 
-	fixed := fixStatementSpacing(source, tree)
+	fixed := fixStatementSpacing(
+		source,
+		tree,
+	)
 
-	if !bytes.Equal(fixed, want) {
-		t.Fatalf("unexpected comment placement:\n%s", fixed)
+	if !bytes.Equal(
+		fixed,
+		want,
+	) {
+		t.Fatalf(
+			"unexpected comment placement:\n%s",
+			fixed,
+		)
 	}
 }
 
 func TestFixStatementSpacingPreservesCRLF(t *testing.T) {
 	source := []byte("#!/bin/sh\r\necho first\r\necho second\r\n")
 	want := []byte("#!/bin/sh\r\necho first\r\n\r\necho second\r\n")
-	tree := parseFixture(t, source)
+	tree := parseFixture(
+		t,
+		source,
+	)
 
-	if fixed := fixStatementSpacing(source, tree); !bytes.Equal(fixed, want) {
-		t.Fatalf("unexpected CRLF output: %q", fixed)
+	if fixed := fixStatementSpacing(
+		source,
+		tree,
+	); !bytes.Equal(
+		fixed,
+		want,
+	) {
+		t.Fatalf(
+			"unexpected CRLF output: %q",
+			fixed,
+		)
 	}
 }
 
-func parseFixture(t *testing.T, source []byte) *syntax.File {
+func parseFixture(
+	t *testing.T,
+	source []byte,
+) *syntax.File {
 	t.Helper()
 
-	if tree, err := parseSource(source, fixtureName); err != nil {
+	if tree, err := parseSource(
+		source,
+		fixtureName,
+	); err != nil {
 		t.Fatal(err)
 	} else {
 		return tree

@@ -81,16 +81,12 @@ scan_source_secrets() (
 run_go_vulnerability_checks() {
   run_scanner \
     govulncheck \
-    ./... \
-    ./.tools/gostyle \
-    ./.tools/shellstyle
+    ./...
 
   run_scanner \
     govulncheck \
     -format=sarif \
-    ./... \
-    ./.tools/gostyle \
-    ./.tools/shellstyle >.build/ci-reports/govulncheck.sarif
+    ./... >.build/ci-reports/govulncheck.sarif
 }
 
 run_osv_scan() {
@@ -141,8 +137,8 @@ run_semgrep_scan() {
     --sarif-output \
     .build/ci-reports/semgrep.sarif \
     src \
-    .tools/gostyle \
-    .tools/shellstyle
+    tools/gostyle \
+    tools/shellstyle
 }
 
 run_sbom_scan() {

@@ -38,7 +38,7 @@ lockfile, which receives only the text check.
 [GolangCI-Lint](https://github.com/guesant/discreet-fs/tree/main/.config/golangci) runs gofumpt, goimports, and golines
 in that order. Imports are grouped into standard, external, and project
 packages. Golines targets 100 columns with eight-column tabs, and `lll`
-reports residual long lines. The repository's [gostyle formatter](https://github.com/guesant/discreet-fs/tree/main/.tools/gostyle)
+reports residual long lines. The repository's [gostyle formatter](https://github.com/guesant/discreet-fs/tree/main/tools/gostyle)
 expands lists of two or more arguments or parameters and separates control
 statements from neighboring statements. Use trailing commas for multiline
 lists, including multiline generic instantiations. Changes around explicit
@@ -79,10 +79,10 @@ new analysis still matches the existing category.
 
 [Renovate](https://github.com/guesant/discreet-fs/blob/main/.github/renovate.json) tracks Go modules and toolchain pins,
 Mise tools and lockfile, GitHub Actions, and runner labels. The configuration
-requires a seven-day release age for normal updates, including Go patch
-updates eligible for pull request automerge. Automerge still depends on GitHub
-checks and repository policy. Updates Renovate identifies as vulnerability fixes
-skip the waiting period. The remaining updates require review.
+requires a seven-day release age for normal updates. Patch updates are eligible
+for pull request automerge after that period; other updates require review.
+Automerge still depends on GitHub checks and repository policy. Updates Renovate
+identifies as vulnerability fixes skip the waiting period.
 For Lima, Mise, and Moon bootstrap updates, review the tag and SHA-256 for the
 exact archive together. Update the Debian Generic image URL and SHA-512 digest
 together using Debian's published checksums. Guest APT packages follow the
@@ -111,12 +111,23 @@ The [Renovate workflow](https://github.com/guesant/discreet-fs/blob/main/.github
 
 ## Shell readability report
 
-Run `./tasks.sh shell-style` to check Bash and POSIX scripts in the
-checkout. The analyzer reports the file, line, column, rule ID, and message.
+Run this command to check Bash and POSIX scripts in the checkout:
+
+```bash
+./tasks.sh shell-style
+```
+
+The analyzer reports the file, line, column, rule ID, and message.
 It checks layout, embedded programs, size, complexity, nesting, numbered
 parameters, and pipeline length using the same parser family as shfmt.
 
 The analyzer also requires an empty line between sibling commands. Run
-`./tasks.sh format-fix` to apply that spacing automatically alongside shfmt;
-the fix preserves comments and existing line endings. `./tasks.sh check`
-runs the readability analyzer, ShellCheck, shfmt, and behavior tests.
+these commands to apply that spacing automatically alongside shfmt and run
+the checks; the fix preserves comments and existing line endings.
+
+```bash
+./tasks.sh format-fix
+./tasks.sh check
+```
+
+The check runs the readability analyzer, ShellCheck, shfmt, and behavior tests.

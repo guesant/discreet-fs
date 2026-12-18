@@ -1,10 +1,21 @@
-name: CI - Renovate
+name: Continuos Integration - Renovate
 
 on:
   schedule:
     - cron: '23 9 * * *'
+
   issues:
-    types: [edited]
+    types:
+      - edited
+
+  # pull_request_target:
+  #   types:
+  #     - edited
+
+  push:
+    branches:
+      - main
+
   workflow_dispatch:
     inputs:
       dry_run:
@@ -19,41 +30,111 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  renovate:
-    name: Update dependencies
+  validate:
+    name: Validate trigger
+
     if: >-
       github.repository == 'guesant/discreet-fs' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
-      (github.event_name != 'issues' ||
-        (github.event.issue.number == 7 &&
-          github.event.changes.body != null))
+      (
+        github.event_name != 'issues' ||
+        (
+          github.event.sender.login == 'guesant' &&
+          github.event.issue.number == 7 &&
+          github.event.issue.state == 'open' &&
+          github.event.changes.body != null
+        )
+      ) &&
+      (
+        github.event_name != 'pull_request_target' ||
+        (
+          github.event.sender.login == 'guesant' &&
+          github.event.pull_request.user.login == vars.RENOVATE_BOT_LOGIN &&
+          github.event.pull_request.state == 'open' &&
+          github.event.pull_request.base.ref == github.event.repository.default_branch &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          startsWith(github.event.pull_request.head.ref, 'renovate/') &&
+          github.event.changes.body != null
+        )
+      )
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    outputs:
+      should_run: ${{ steps.decision.outputs.should_run }}
+
+    steps:
+      - name: Validate requested operation
+        id: decision
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          case "${GITHUB_EVENT_NAME}" in
+            issues)
+              should_run=$(jq -r '
+                def checked:
+                  [
+                    (. // "")
+                    | split("\n")[]
+                    | capture("^\\s*- \\[[xX]\\] <!-- (?<id>[^>]+) -->")
+                    | .id
+                  ];
+
+                (
+                  (.issue.body | checked)
+                  - (.changes.body.from | checked)
+                ) | length > 0
+              ' "${GITHUB_EVENT_PATH}")
+              ;;
+
+            pull_request_target)
+              should_run=$(jq -r '
+                def rebase_checked:
+                  (. // "")
+                  | split("\n")
+                  | any(
+                      test("^\\s*- \\[[xX]\\] <!-- rebase-check -->")
+                    );
+
+                (.pull_request.body | rebase_checked)
+                and
+                (.changes.body.from | rebase_checked | not)
+              ' "${GITHUB_EVENT_PATH}")
+              ;;
+
+            schedule|push|workflow_dispatch)
+              should_run=true
+              ;;
+
+            *)
+              should_run=false
+              ;;
+          esac
+
+          printf 'should_run=%s\n' "${should_run}" >> "${GITHUB_OUTPUT}"
+
+  renovate:
+    name: Update dependencies
+
+    needs:
+      - validate
+
+    if: needs.validate.outputs.should_run == 'true'
+
     runs-on: ubuntu-26.04
     environment: renovate
     timeout-minutes: 30
+
     steps:
-      - name: Check for newly selected Dashboard actions
-        if: github.event_name == 'issues'
-        id: dashboard
-        shell: bash
-        run: |
-          selected=$(jq -r '
-            def checked:
-              [(. // "") | split("\n")[] | capture("^\\s*- \\[[xX]\\] <!-- (?<id>[^>]+) -->") | .id];
-            ((.issue.body | checked) - (.changes.body.from | checked)) | length > 0
-          ' "${GITHUB_EVENT_PATH}")
-          printf 'selected=%s\n' "${selected}" >> "${GITHUB_OUTPUT}"
-      - name: Decide whether to run Renovate
-        id: decision
-        shell: bash
-        env:
-          SHOULD_RUN: ${{ github.event_name != 'issues' || steps.dashboard.outputs.selected == 'true' }}
-        run: printf 'should_run=%s\n' "${SHOULD_RUN}" >> "${GITHUB_OUTPUT}"
       - name: Run Renovate
-        if: steps.decision.outputs.should_run == 'true'
         uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
+
         with:
           token: ${{ secrets.RENOVATE_TOKEN }}
           renovate-version: '45.38.0'
+
         env:
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: guesant/discreet-fs
@@ -61,4 +142,13 @@ jobs:
           RENOVATE_MODE: full
           RENOVATE_REQUIRE_CONFIG: required
           RENOVATE_ONBOARDING: 'false'
+          RENOVATE_EXPOSE_ALL_ENV: 'false'
+
+          # RENOVATE_ALLOW_SCRIPTS: 'false'
+          # RENOVATE_ALLOW_PLUGINS: 'false'
+          # RENOVATE_ALLOWED_COMMANDS: '[]'
+          # RENOVATE_ALLOWED_UNSAFE_EXECUTIONS: '[]'
+          # RENOVATE_ALLOWED_ENV: '[]'
+          # RENOVATE_ALLOW_SHELL_EXECUTOR_FOR_POST_UPGRADE_COMMANDS: 'false'
+
           RENOVATE_CONFIG: ${{ inputs.dry_run && '{"dryRun":"full"}' || '{}' }}

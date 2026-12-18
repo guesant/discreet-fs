@@ -19,8 +19,8 @@ set -euo pipefail
 
 : "${PACKAGE_NAME:?}"
 
-# shellcheck source=.tools/package/linux/dependencies.env
-. .tools/package/linux/dependencies.env
+# shellcheck source=tools/package/linux/dependencies.env
+. tools/package/linux/dependencies.env
 
 root=.build/package
 

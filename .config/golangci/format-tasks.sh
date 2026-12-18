@@ -106,7 +106,7 @@ format_workspace() (
 
   style lists fix
 
-  run_go_formatters . ./.tools/gostyle ./.tools/shellstyle
+  run_go_formatters .
 
   style lists fix
 

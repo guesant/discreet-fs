@@ -25,7 +25,7 @@ readonly GO_FORMAT_CONFIG=.config/golangci/format.yml
 
 readonly GO_LINT_CONFIG=.config/golangci/lint.yml
 
-readonly GO_STYLE_TOOL=./.tools/gostyle
+readonly GO_STYLE_TOOL=./tools/gostyle
 
 readonly TASK_SCRIPT=${BASH_SOURCE[0]}
 
@@ -42,7 +42,7 @@ lint_check() {
   # shellcheck disable=SC2310
   style spacing check || spacing_status=${LINT_FINDINGS}
 
-  "${GO_LINTER[@]}" ./... ./.tools/gostyle ./.tools/shellstyle || lint_status=$?
+  "${GO_LINTER[@]}" ./... || lint_status=$?
 
   if ((lint_status != 0)); then
     return "${lint_status}"
@@ -58,9 +58,7 @@ lint_fix() {
 
   "${GO_LINTER[@]}" \
     --fix \
-    ./... \
-    ./.tools/gostyle \
-    ./.tools/shellstyle || lint_status=$?
+    ./... || lint_status=$?
 
   if ((lint_status != 0 && lint_status != LINT_FINDINGS)); then
     return "${lint_status}"

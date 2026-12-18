@@ -35,11 +35,41 @@ func TestRules(t *testing.T) {
 		{"SH003", "if [[ -f a && -f b || -f c ]]; then\n  echo bad\nfi\n"},
 		{"SH005", "case x in\n  x) echo bad ;;\nesac\n"},
 		{"SH007", "bash -c 'echo one; echo two'\n"},
-		{"SH008", "#" + strings.Repeat("x", 80)},
-		{"SH009", "many() {\n" + strings.Repeat("  echo item\n", 21) + "}\n"},
-		{"SH010", strings.Repeat("echo item\n", 151)},
-		{"SH011", strings.Repeat(conditional, 5)},
-		{"SH012", strings.Repeat(conditional, 6)},
+		{
+			"SH008",
+			"#" + strings.Repeat(
+				"x",
+				80,
+			),
+		},
+		{
+			"SH009",
+			"many() {\n" + strings.Repeat(
+				"  echo item\n",
+				21,
+			) + "}\n",
+		},
+		{
+			"SH010",
+			strings.Repeat(
+				"echo item\n",
+				151,
+			),
+		},
+		{
+			"SH011",
+			strings.Repeat(
+				conditional,
+				5,
+			),
+		},
+		{
+			"SH012",
+			strings.Repeat(
+				conditional,
+				6,
+			),
+		},
 		{
 			"SH013",
 			"if true; then\n  if true; then\n    if true; then\n" +
@@ -54,30 +84,53 @@ func TestRules(t *testing.T) {
 	}
 
 	for _, test := range cases {
-		t.Run(test.rule, func(t *testing.T) {
-			findings, parseErr := inspect([]byte(test.source), fixtureName)
+		t.Run(
+			test.rule,
+			func(t *testing.T) {
+				findings, parseErr := inspect(
+					[]byte(test.source),
+					fixtureName,
+				)
 
-			if parseErr != nil {
-				t.Fatal(parseErr)
-			}
+				if parseErr != nil {
+					t.Fatal(parseErr)
+				}
 
-			if !slices.ContainsFunc(
-				findings,
-				func(f diagnostic) bool { return f.id == test.rule },
-			) {
-				t.Fatalf("missing diagnostic %s: %#v", test.rule, findings)
-			}
-		})
+				if !slices.ContainsFunc(
+					findings,
+					func(f diagnostic) bool { return f.id == test.rule },
+				) {
+					t.Fatalf(
+						"missing diagnostic %s: %#v",
+						test.rule,
+						findings,
+					)
+				}
+			},
+		)
 	}
 }
 
 func TestCleanPOSIXWithHeredoc(t *testing.T) {
-	source := "#!/bin/sh\n# " + strings.Repeat("x", 78) + "\n" +
+	source := "#!/bin/sh\n# " + strings.Repeat(
+		"x",
+		78,
+	) + "\n" +
 		"if true; then\n  cat <<'DATA'\n" +
-		strings.Repeat("a; b; c\n", 151) + "DATA\nfi\n"
-	findings, err := inspect([]byte(source), "fixture.command")
+		strings.Repeat(
+			"a; b; c\n",
+			151,
+		) + "DATA\nfi\n"
+	findings, err := inspect(
+		[]byte(source),
+		"fixture.command",
+	)
 
 	if err != nil || len(findings) != 0 {
-		t.Fatalf("expected clean POSIX fixture, got %#v, %v", findings, err)
+		t.Fatalf(
+			"expected clean POSIX fixture, got %#v, %v",
+			findings,
+			err,
+		)
 	}
 }

@@ -59,6 +59,8 @@ format_json_files() {
 }
 
 run_markup_checks() {
+  python3 .config/quality/check-markdown-shell.py
+
   check_files \
     yamllint \
     ':(glob)**/*.y*ml' \
@@ -154,8 +156,8 @@ run_go_quality_checks() {
     --rule \
     .config/quality/go-unsafe.yaml \
     src \
-    .tools/gostyle \
-    .tools/shellstyle
+    tools/gostyle \
+    tools/shellstyle
 
   mkdir -p .build/ci-reports
 
@@ -172,8 +174,8 @@ run_go_quality_checks() {
     --output \
     .build/ci-reports \
     src \
-    .tools/gostyle \
-    .tools/shellstyle
+    tools/gostyle \
+    tools/shellstyle
 }
 
 main() {

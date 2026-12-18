@@ -47,7 +47,7 @@ build_target() {
 
   export GOOS=${target_os} GOARCH=${target_arch}
 
-  bash .tools/package/common/build.sh
+  bash tools/package/common/build.sh
 
   binary=.build/package/bin/discreetfs
 

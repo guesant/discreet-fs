@@ -1,4 +1,4 @@
-name: CI - Documentation
+name: Continuos Deployment - Documentation
 
 on:
   push:

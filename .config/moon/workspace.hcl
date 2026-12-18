@@ -1,3 +1,5 @@
+defaultProject = "discreetfs"
+
 projects = {
   discreetfs = "."
 }

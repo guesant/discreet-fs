@@ -38,10 +38,10 @@ jobs:
         name: Validate tag, main ancestry and CI
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .tools/release/reference.sh
+        run: bash tools/release/reference.sh
       - id: matrix
         name: Resolve release inventory
-        run: python3 .tools/release/assets.py matrix "${GITHUB_REF_NAME}"
+        run: python3 tools/release/assets.py matrix "${GITHUB_REF_NAME}"
 
   package:
     needs: reference
@@ -113,9 +113,9 @@ jobs:
           pattern: sbom-*
           path: sbom-evidence
       - name: Validate inventory and generate checksum manifests
-        run: python3 .tools/release/assets.py collect "${GITHUB_REF_NAME}"
+        run: python3 tools/release/assets.py collect "${GITHUB_REF_NAME}"
       - name: Scan release SBOMs
-        run: python3 .tools/release/scan.py
+        run: python3 tools/release/scan.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: unsigned-release
@@ -181,7 +181,7 @@ jobs:
             mv -- "signatures/${bundle}" "release/${bundle}"
           done
           rmdir signatures
-          python3 .tools/release/verify.py
+          python3 tools/release/verify.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: verified-release
@@ -218,4 +218,4 @@ jobs:
             printf 'Enable Immutable Releases and set IMMUTABLE_RELEASES_CONFIGURED=true.\n' >&2
             exit 1
           fi
-          python3 .tools/release/publish.py
+          python3 tools/release/publish.py

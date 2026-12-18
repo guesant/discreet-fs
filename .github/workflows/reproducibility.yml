@@ -8,8 +8,8 @@ on:
     paths:
       - 'src/**'
       - 'go.*'
-      - '.tools/package/common/build.sh'
-      - '.tools/release/reproduce.sh'
+      - 'tools/package/common/build.sh'
+      - 'tools/release/reproduce.sh'
       - '.github/workflows/reproducibility.yml'
   workflow_dispatch:
   workflow_call:
@@ -41,7 +41,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: Build with empty caches
-        run: bash .tools/release/reproduce.sh binary-hashes.txt
+        run: bash tools/release/reproduce.sh binary-hashes.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: reproducibility-${{ matrix.build }}

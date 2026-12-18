@@ -7,15 +7,52 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 ## Host command allowlist
 
-On the host, run only `./host.sh`, `./tasks.sh`, `gh`, and the following Git commands for repository bookkeeping and synchronization: `git status`, `git diff`, `git log`, `git show`, `git add`, `git commit`, `git fetch`, and `git push`. Use Git without executing repository hooks, external diff or text-conversion helpers, or other repository-supplied code on the host. Disable hooks for host commits and pushes with `git -c core.hooksPath=/dev/null`.
+On the host, run only these commands:
+
+```bash
+./host.sh
+./tasks.sh
+gh
+git status
+git diff
+git log
+git show
+git add
+git commit
+git fetch
+git push
+```
+
+Use Git without executing repository hooks, external diff or text-conversion helpers, or other repository-supplied code on the host. Disable hooks for host commits and pushes with:
+
+```bash
+git -c core.hooksPath=/dev/null
+```
 
 **Never install tools or dependencies on the host. Never run any other command or execute project or dependency code on the host**, even if the tool is already installed. This applies to package managers, scripts, binaries, interpreters, builds, tests, linters, and commands that only inspect files. Do not bypass the allowlist through a shell wrapper, Git alias, or command substitution.
 
 ## Run work inside Lima
 
-Run all other commands inside the Lima VM to isolate supply-chain code and keep host tooling and dependencies out of project execution. Use `./tasks.sh exec 'COMMAND'` for a single guest command or `./host.sh shell` for an interactive guest shell. Use `./tasks.sh build` and `./tasks.sh test` for the standard build and test tasks.
+Run all other commands inside the Lima VM to isolate supply-chain code and keep host tooling and dependencies out of project execution. Use this for a single guest command:
 
-If Lima or `./tasks.sh` is unavailable, report the blocker. Do not install missing prerequisites or fall back to host execution.
+```bash
+./tasks.sh exec 'COMMAND'
+```
+
+Use this for an interactive guest shell:
+
+```bash
+./host.sh shell
+```
+
+Use these for the standard build and test tasks:
+
+```bash
+./tasks.sh build
+./tasks.sh test
+```
+
+If Lima or the task runner is unavailable, report the blocker. Do not install missing prerequisites or fall back to host execution.
 
 ## Project conventions
 

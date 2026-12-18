@@ -25,12 +25,24 @@ import (
 
 func main() {
 	executable, err := os.Executable()
+
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	script := filepath.Join(filepath.Dir(executable), "..", "Resources", "discreetfs.command")
-	if err := exec.Command("/usr/bin/open", "-a", "Terminal", script).Run(); err != nil {
+	script := filepath.Join(
+		filepath.Dir(executable),
+		"..",
+		"Resources",
+		"discreetfs.command",
+	)
+
+	if err := exec.Command(
+		"/usr/bin/open",
+		"-a",
+		"Terminal",
+		script,
+	).Run(); err != nil {
 		log.Fatal(err)
 	}
 }

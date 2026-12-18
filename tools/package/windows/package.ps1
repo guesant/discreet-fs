@@ -22,7 +22,7 @@ Expand-Archive "$root/dist/$name.zip" "$root/extracted"
 if ($LASTEXITCODE -ne 0) { throw 'Portable executable failed' }
 
 $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-& $nsis /NOCD "/DBINARY=$binary" "/DLICENSE=$license" "/DINSTALLER=$installer" "/DVERSION=$env:PACKAGE_VERSION" .tools/package/windows/windows.nsi
+& $nsis /NOCD "/DBINARY=$binary" "/DLICENSE=$license" "/DINSTALLER=$installer" "/DVERSION=$env:PACKAGE_VERSION" tools/package/windows/windows.nsi
 if ($LASTEXITCODE -ne 0) { throw 'NSIS failed' }
 
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\DiscreetFS Preview'
