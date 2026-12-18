@@ -50,7 +50,7 @@ validate_builtin_arguments() {
   shift
 
   case ${command} in
-    test | mod-tidy)
+    clean | test | mod-tidy)
       (($# == 0))
       ;;
     exec)
@@ -72,6 +72,11 @@ dispatch_special_task() {
   shift
 
   case ${command} in
+    clean)
+      run_task \
+        bash \
+        .config/lima/guest-clean.sh
+      ;;
     mod-tidy)
       run_task \
         go \
@@ -132,7 +137,7 @@ is_builtin_task() {
   local command=$1
 
   case ${command} in
-    test | run | exec | mod-tidy)
+    clean | test | run | exec | mod-tidy)
       return 0
       ;;
     *)

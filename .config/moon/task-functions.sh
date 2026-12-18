@@ -43,7 +43,7 @@ usage() {
   printf \
     '%s\n' \
     'Usage: ./tasks.sh TASK [ARGS...]' \
-    'Special commands: test, run [ARGS...], mod-tidy, exec COMMAND.'
+    'Special commands: clean, test, run [ARGS...], mod-tidy, exec COMMAND.'
 
   printf '%s\n' 'Task names are resolved by Moon in the discreetfs project.'
 }
