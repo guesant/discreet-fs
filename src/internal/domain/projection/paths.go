@@ -18,17 +18,49 @@ package projection
 
 import (
 	"errors"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 )
 
+// RelativeVirtualPath accepts a mount-relative path or an absolute path within the mount.
+func RelativeVirtualPath(
+	target,
+	virtual string,
+) (string, error) {
+	if !filepath.IsAbs(virtual) {
+		return filepath.ToSlash(virtual), nil
+	}
+
+	target, err := filepath.Abs(target)
+
+	if err != nil {
+		return "", err
+	}
+
+	relative, err := filepath.Rel(
+		target,
+		virtual,
+	)
+
+	if err != nil || relative == ".." || strings.HasPrefix(
+		relative,
+		".."+string(filepath.Separator),
+	) {
+		return "", errors.New("provide a path within the profile mount point")
+	}
+
+	return filepath.ToSlash(relative), nil
+}
+
 func (n *Node) Resolve(relative string) (string, error) {
-	if path.IsAbs(relative) {
+	if filepath.IsAbs(relative) || filepath.VolumeName(relative) != "" {
 		return "", errors.New("virtual path must be relative to the projection root")
 	}
 
 	segments := strings.Split(
-		path.Clean(relative),
+		path.Clean(filepath.ToSlash(relative)),
 		"/",
 	)
 	current := n
@@ -38,6 +70,15 @@ func (n *Node) Resolve(relative string) (string, error) {
 
 		if current == nil {
 			break
+		}
+
+		if current.RealPath != "" {
+			return filepath.Join(
+				append(
+					[]string{current.RealPath},
+					segments[i+1:]...,
+				)...,
+			), nil
 		}
 
 		if current.Source != "" {
@@ -51,6 +92,99 @@ func (n *Node) Resolve(relative string) (string, error) {
 	}
 
 	return "", errors.New("virtual path has no matching source directory")
+}
+
+// VirtualPaths maps an existing original file or directory to every projected path.
+func (n *Node) VirtualPaths(
+	root,
+	original string,
+) ([]string, error) {
+	original, err := filepath.Abs(original)
+
+	if err != nil {
+		return nil, err
+	}
+
+	original, err = filepath.EvalSymlinks(original)
+
+	if err != nil {
+		return nil, err
+	}
+
+	if root != "" {
+		root, err = filepath.EvalSymlinks(root)
+
+		if err != nil {
+			return nil, err
+		}
+
+		original, err = filepath.Rel(
+			root,
+			original,
+		)
+
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	paths := []string{}
+	n.virtualPaths(
+		original,
+		"",
+		&paths,
+	)
+
+	if len(paths) == 0 {
+		return nil, os.ErrNotExist
+	}
+
+	return paths, nil
+}
+
+func (n *Node) virtualPaths(
+	original,
+	prefix string,
+	paths *[]string,
+) {
+	for _, child := range n.Children {
+		virtual := path.Join(
+			prefix,
+			child.Name,
+		)
+		source := child.RealPath
+
+		if source == "" {
+			source = child.Source
+		}
+
+		if source == "" {
+			child.virtualPaths(
+				original,
+				virtual,
+				paths,
+			)
+			continue
+		}
+
+		relative, err := filepath.Rel(
+			source,
+			original,
+		)
+
+		if err == nil && relative != ".." && !strings.HasPrefix(
+			relative,
+			".."+string(filepath.Separator),
+		) {
+			*paths = append(
+				*paths,
+				path.Join(
+					virtual,
+					filepath.ToSlash(relative),
+				),
+			)
+		}
+	}
 }
 
 func (n *Node) Find(source string) []string {

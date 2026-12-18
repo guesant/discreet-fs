@@ -32,12 +32,7 @@ import (
 type Table struct{}
 
 func (Table) List(ctx context.Context) ([]mount.Active, error) {
-	entries, err := native.GetMounts(
-		func(info *native.Info) (skip, stop bool) {
-			return info.FSType != "fuse."+mount.FilesystemName ||
-				info.Source != mount.FilesystemName, false
-		},
-	)
+	entries, err := native.GetMounts(nil)
 
 	if err != nil {
 		return nil, err
@@ -46,21 +41,34 @@ func (Table) List(ctx context.Context) ([]mount.Active, error) {
 	active := make(
 		[]mount.Active,
 		0,
-		len(entries),
 	)
+	occupants := make(map[string]int)
+
+	for _, entry := range entries {
+		occupants[entry.Mountpoint]++
+	}
 
 	for _, entry := range entries {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 
-		state := "mounted"
+		if entry.FSType != "fuse."+mount.FilesystemName ||
+			entry.Source != mount.FilesystemName {
+			continue
+		}
 
-		if _, err := os.Stat(entry.Mountpoint); errors.Is(
+		state := mount.StateMounted
+
+		if occupants[entry.Mountpoint] != 1 {
+			state = mount.StateCovered
+		} else if _, err := os.Stat(entry.Mountpoint); errors.Is(
 			err,
 			syscall.ENOTCONN,
 		) {
-			state = "disconnected"
+			state = mount.StateDisconnected
+		} else if err != nil {
+			state = mount.StateInaccessible
 		}
 
 		active = append(

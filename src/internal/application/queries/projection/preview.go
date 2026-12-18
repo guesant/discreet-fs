@@ -20,6 +20,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/guesant/discreet-fs/src/internal/domain/mount"
+
 	"github.com/guesant/discreet-fs/src/internal/application/ports/outbound"
 	"github.com/guesant/discreet-fs/src/internal/domain/projection"
 )
@@ -49,4 +51,85 @@ func (h Handler) Preview(
 		names,
 		options,
 	)
+}
+
+func (h Handler) PreviewConfig(
+	ctx context.Context,
+	config mount.Config,
+) (*projection.Node, error) {
+	config, err := config.WithProjectionDefaults()
+
+	if err != nil {
+		return nil, err
+	}
+
+	if len(config.Sources) == 0 {
+		return h.Preview(
+			ctx,
+			config.Source,
+			config.Projection,
+		)
+	}
+
+	projects, err := h.Discovery.Projects(
+		ctx,
+		config.Sources,
+		config.Target,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return projection.BuildProjects(
+		projects,
+		config.Projection,
+	)
+}
+
+func (h Handler) DiscoverConfig(
+	ctx context.Context,
+	config mount.Config,
+) ([]string, error) {
+	config, err := config.WithProjectionDefaults()
+
+	if err != nil {
+		return nil, err
+	}
+
+	if len(config.Sources) == 0 {
+		return h.Discover(
+			ctx,
+			config.Source,
+		)
+	}
+
+	projects, err := h.Discovery.Projects(
+		ctx,
+		config.Sources,
+		config.Target,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	paths := make(
+		[]string,
+		0,
+		len(projects),
+	)
+	seen := make(map[string]bool)
+
+	for _, project := range projects {
+		if !seen[project.RealPath] {
+			paths = append(
+				paths,
+				project.RealPath,
+			)
+			seen[project.RealPath] = true
+		}
+	}
+
+	return paths, nil
 }

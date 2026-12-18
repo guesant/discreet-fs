@@ -17,17 +17,25 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/filesystem"
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 	"github.com/guesant/discreet-fs/src/internal/domain/projection"
+)
+
+const (
+	profileReadFailure       = "Could not read profile."
+	profileProjectionFailure = "Could not build profile projection."
 )
 
 func (m *model) loadPreview(
@@ -46,17 +54,83 @@ func (m *model) loadPreview(
 			return result{err: err, status: "Could not build projection."}
 		}
 
-		lines := flatten(
-			tree,
-			"",
-		)
+		return previewResult(tree)
+	}
+}
 
-		if len(lines) == 0 {
-			lines = []string{emptyProjection}
+func previewResult(tree *projection.Node) result {
+	lines := flatten(
+		tree,
+		"",
+	)
+
+	if len(lines) == 0 {
+		lines = []string{emptyProjection}
+	}
+
+	return result{screen: preview, lines: lines}
+}
+
+func (m *model) previewProfile(name string) tea.Cmd {
+	m.busy = true
+	return func() tea.Msg {
+		_, tree, failure := m.loadProfilePreview(name)
+
+		if failure.err != nil {
+			return failure
 		}
 
-		return result{screen: preview, lines: lines}
+		return previewResult(tree)
 	}
+}
+
+func (m *model) reviewProfile(
+	name string,
+	mode mount.Mode,
+) result {
+	safe, temporary := mode == "safe", mode == "temporary"
+
+	if safe || temporary {
+		mode = mount.Foreground
+	}
+
+	if mode != mount.Foreground && mode != mount.Background {
+		return result{
+			err:    errors.New("invalid execution mode"),
+			status: "Enter foreground, background, safe, or temporary.",
+		}
+	}
+
+	saved, err := m.services.Profiles.Get(
+		m.ctx,
+		name,
+	)
+
+	if err != nil {
+		return result{err: err, status: profileReadFailure}
+	}
+
+	saved.Config.Mode = mode
+	saved.Config.ReadOnly = saved.Config.ReadOnly || safe || temporary
+
+	if temporary {
+		saved.Config.Target = ""
+		return result{screen: review, config: &saved.Config, temporary: true}
+	}
+
+	validated, err := m.services.Validate.Validate(
+		m.ctx,
+		saved.Config,
+	)
+
+	if err != nil {
+		return result{
+			err:    err,
+			status: "Could not validate profile. " + mount.Recovery(err),
+		}
+	}
+
+	return result{screen: review, config: &validated}
 }
 
 func flatten(
@@ -99,9 +173,27 @@ func describe(config mount.Config) string {
 		access = readOnlyLabel
 	}
 
-	text := fmt.Sprintf(
-		"Source: %q\nMount point: %q\nStrategy: %s\nExecution: %s\nAccess: %s",
-		config.Source,
+	var sources strings.Builder
+
+	if config.Source != "" {
+		fmt.Fprintf(
+			&sources,
+			"Source: %q\n",
+			config.Source,
+		)
+	}
+
+	for _, source := range config.Sources {
+		fmt.Fprintf(
+			&sources,
+			"Source (%s): %q\n",
+			source.Selector,
+			source.Path,
+		)
+	}
+
+	text := sources.String() + fmt.Sprintf(
+		"Mount point: %q\nStrategy: %s\nExecution: %s\nAccess: %s",
 		config.Target,
 		config.Projection.Strategy,
 		config.Mode,
@@ -119,10 +211,23 @@ func describe(config mount.Config) string {
 	return text
 }
 
+func (m *model) reviewDescription() string {
+	config := m.config
+
+	if m.temporary {
+		config.Target = "(created for this session)"
+	}
+
+	return describe(config)
+}
+
 func (m *model) startMount() tea.Cmd {
 	m.busy = true
-	config := m.config
-	execute := func(out io.Writer) error {
+	config, temporary := m.config, m.temporary
+	serve := func(
+		config mount.Config,
+		out io.Writer,
+	) error {
 		ctx, stop := signal.NotifyContext(
 			m.ctx,
 			os.Interrupt,
@@ -134,6 +239,16 @@ func (m *model) startMount() tea.Cmd {
 			config,
 			func() error {
 				if out != nil {
+					if temporary {
+						if _, err := fmt.Fprintf(
+							out,
+							"Mount point %q\n",
+							config.Target,
+						); err != nil {
+							return err
+						}
+					}
+
 					_, err := fmt.Fprintln(
 						out,
 						"Mount ready. Press Ctrl+C to unmount.",
@@ -145,9 +260,31 @@ func (m *model) startMount() tea.Cmd {
 			},
 		)
 	}
+	execute := func(out io.Writer) error {
+		if !temporary {
+			return serve(
+				config,
+				out,
+			)
+		}
+
+		return filesystem.WithTemporaryMountPoint(
+			config.Source,
+			func(target string) error {
+				config.Target = target
+				return serve(
+					config,
+					out,
+				)
+			},
+		)
+	}
 	finished := func(err error) tea.Msg {
 		if err != nil {
-			return result{err: err, status: "Could not mount projection."}
+			return result{
+				err:    err,
+				status: "Could not mount projection. " + mount.Recovery(err),
+			}
 		}
 
 		status := "Mount ready."
@@ -243,7 +380,10 @@ func (m *model) unmount() tea.Cmd {
 			m.ctx,
 			target,
 		); err != nil {
-			return result{err: err, status: "Could not unmount projection."}
+			return result{
+				err:    err,
+				status: "Could not unmount projection. " + mount.Recovery(err),
+			}
 		}
 
 		active, err := m.services.Active.List(m.ctx)
@@ -273,11 +413,18 @@ func (m *model) manageKey(key string) tea.Cmd {
 		)
 	case "r":
 		return m.refresh()
-	case keyEnter, "u", "l":
+	case keyEnter, "u", "l", "o", "d", "t":
 		if !m.loadingMounts && len(m.mounts) > 0 {
 			m.selected = m.mounts[m.cursor]
 
 			switch key {
+			case "o":
+				return m.openMount()
+			case "t":
+				return m.openTerminal()
+			case "d":
+				m.screen = doctorPage
+				return m.runDoctor(m.selected.Target)
 			case "u":
 				m.screen = confirmUnmount
 			case "l":
@@ -302,7 +449,10 @@ func (m *model) inspect() tea.Cmd {
 		)
 
 		if err != nil {
-			return result{err: err, status: "Could not inspect mount."}
+			return result{
+				err:    err,
+				status: "Could not inspect mount. " + mount.Recovery(err),
+			}
 		}
 
 		return result{screen: inspect, mounts: active, selected: &selected}
@@ -323,4 +473,26 @@ func (m *model) reload() tea.Cmd {
 
 		return result{screen: manage, mounts: active, status: "Projection refreshed."}
 	}
+}
+
+func (m *model) loadProfilePreview(name string) (mount.Config, *projection.Node, result) {
+	saved, err := m.services.Profiles.Get(
+		m.ctx,
+		name,
+	)
+
+	if err != nil {
+		return mount.Config{}, nil, result{err: err, status: profileReadFailure}
+	}
+
+	tree, err := m.services.Preview.PreviewConfig(
+		m.ctx,
+		saved.Config,
+	)
+
+	if err != nil {
+		return mount.Config{}, nil, result{err: err, status: profileProjectionFailure}
+	}
+
+	return saved.Config, tree, result{}
 }

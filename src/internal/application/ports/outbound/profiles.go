@@ -16,24 +16,9 @@
 
 package outbound
 
-import (
-	"context"
-
-	"github.com/guesant/discreet-fs/src/internal/domain/mount"
-)
+import "github.com/guesant/discreet-fs/src/internal/application/ports/inbound"
 
 type ProfileStore interface {
-	Save(
-		ctx context.Context,
-		profile mount.Profile,
-	) error
-	Delete(
-		ctx context.Context,
-		name string,
-	) error
-	List(ctx context.Context) ([]string, error)
-	Get(
-		ctx context.Context,
-		name string,
-	) (mount.Profile, error)
+	inbound.ProfileCommands
+	inbound.ProfileQueries
 }

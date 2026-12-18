@@ -35,6 +35,12 @@ cp LICENSES/GPL-3.0-or-later.txt "${portable}/LICENSE.txt"
 
 cp docs/getting-started/installation.md "${portable}/INSTALL.md"
 
+install \
+  -m \
+  644 \
+  src/internal/adapters/inbound/cli/discreetfs.1 \
+  "${portable}/discreetfs.1"
+
 chmod 644 "${portable}/LICENSE.txt" "${portable}/INSTALL.md"
 
 find \
@@ -67,7 +73,8 @@ tar \
     "${PACKAGE_NAME}/" \
     "${PACKAGE_NAME}/INSTALL.md" \
     "${PACKAGE_NAME}/LICENSE.txt" \
-    "${PACKAGE_NAME}/discreetfs"
+    "${PACKAGE_NAME}/discreetfs" \
+    "${PACKAGE_NAME}/discreetfs.1"
 )
 
 mkdir -p "${root}/tar-test" "${root}/zip-test"

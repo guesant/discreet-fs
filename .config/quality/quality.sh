@@ -159,7 +159,7 @@ run_go_quality_checks() {
     tools/gostyle \
     tools/shellstyle
 
-  mkdir -p .build/ci-reports
+  mkdir -p .build/reports/ci
 
   jscpd \
     --format \
@@ -172,7 +172,7 @@ run_go_quality_checks() {
     --reporters \
     console,sarif \
     --output \
-    .build/ci-reports \
+    .build/reports/ci \
     src \
     tools/gostyle \
     tools/shellstyle

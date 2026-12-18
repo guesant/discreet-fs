@@ -17,10 +17,13 @@
 package bootstrap
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"io"
-	"log/slog"
+
+	"github.com/spf13/cobra"
+
+	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/completion"
 
 	"github.com/guesant/discreet-fs/src/internal/adapters/inbound/cli"
 	"github.com/guesant/discreet-fs/src/internal/adapters/inbound/tui"
@@ -43,12 +46,6 @@ func Execute(
 	output,
 	diagnostics io.Writer,
 ) int {
-	logger := slog.New(
-		slog.NewTextHandler(
-			diagnostics,
-			nil,
-		),
-	)
 	query := queries.HelloHandler{}
 	preview := projectionquery.Handler{Discovery: filesystem.Discovery{}}
 	profiles := config.Profiles{}
@@ -70,22 +67,59 @@ func Execute(
 		return code
 	}
 
-	command := cli.New(
+	var command *cobra.Command
+	command = cli.New(
 		services,
 		func(
 			input io.Reader,
 			output io.Writer,
 		) error {
+			private := cli.Redacted(command)
+			var source, target string
+
+			if !previewOnly {
+				var err error
+				source, err = command.Flags().GetString(cli.MountSourceFlag)
+
+				if err != nil {
+					return err
+				}
+
+				target, err = command.Flags().GetString(cli.ManageTargetFlag)
+
+				if err != nil {
+					return err
+				}
+			}
+
 			return tui.Run(
 				tui.Services{
-					Preview:     preview,
-					Paths:       preview,
-					Validate:    services.Validate,
-					Reload:      services.Reload,
-					Start:       services.Start,
-					Active:      services.Active,
-					Stop:        services.Stop,
-					PreviewOnly: previewOnly,
+					StartPrivate:  private,
+					InitialSource: source,
+					InitialTarget: target,
+					Preview:       preview,
+					Paths:         preview,
+					Validate:      services.Validate,
+					Reload:        services.Reload,
+					Start:         services.Start,
+					Active:        services.Active,
+					Stop:          services.Stop,
+					PreviewOnly:   previewOnly,
+					Profiles:      services.Profiles,
+					Transfer: profilecommand.Transfer{
+						Commands: services.ProfileCommands,
+						Queries:  services.Profiles,
+					},
+					InstallCompletion: func(
+						ctx context.Context,
+						shell string,
+					) error {
+						return completion.Install(
+							ctx,
+							command,
+							shell,
+						)
+					},
 				},
 				input,
 				output,
@@ -105,23 +139,17 @@ func Execute(
 		return 0
 	}
 
-	if usage, ok := errors.AsType[*cli.UsageError](err); ok {
-		if _, err := fmt.Fprintln(
-			diagnostics,
-			usage,
-		); err != nil {
-			return 1
-		}
-
-		return usageExitCode
-	}
-
-	// Adapter errors can contain local paths. Report a fixed message at this boundary.
-	if failure, ok := errors.AsType[*cli.CommandError](err); ok {
-		logger.Error(failure.Message)
+	if writeErr := cli.ReportError(
+		diagnostics,
+		err,
+		cli.Redacted(command),
+	); writeErr != nil {
 		return 1
 	}
 
-	logger.Error("terminal command failed")
+	if _, ok := errors.AsType[*cli.UsageError](err); ok {
+		return usageExitCode
+	}
+
 	return 1
 }

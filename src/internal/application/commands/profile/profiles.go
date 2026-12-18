@@ -32,20 +32,45 @@ func (c Commands) Save(
 	ctx context.Context,
 	profile mount.Profile,
 ) error {
+	return c.save(
+		ctx,
+		profile,
+		false,
+	)
+}
+
+func (c Commands) Create(
+	ctx context.Context,
+	profile mount.Profile,
+) error {
+	return c.save(
+		ctx,
+		profile,
+		true,
+	)
+}
+
+func (c Commands) save(
+	ctx context.Context,
+	profile mount.Profile,
+	exclusive bool,
+) error {
 	if err := mount.ValidateProfileName(profile.Name); err != nil {
-		return err
+		return TransferError(err.Error())
 	}
 
 	config, err := profile.Config.WithProjectionDefaults()
 
 	if err != nil {
-		return err
+		return TransferError(err.Error())
 	}
 
-	config.Source, err = filepath.Abs(config.Source)
+	if config.Source != "" {
+		config.Source, err = filepath.Abs(config.Source)
 
-	if err != nil {
-		return err
+		if err != nil {
+			return err
+		}
 	}
 
 	config.Target, err = filepath.Abs(config.Target)
@@ -57,9 +82,35 @@ func (c Commands) Save(
 	// Execution is selected explicitly at mount time.
 	config.Mode = ""
 	profile.Config = config
+
+	if exclusive {
+		return c.Store.Create(
+			ctx,
+			profile,
+		)
+	}
+
 	return c.Store.Save(
 		ctx,
 		profile,
+	)
+}
+
+func (c Commands) Rename(
+	ctx context.Context,
+	from,
+	to string,
+) error {
+	for _, name := range []string{from, to} {
+		if err := mount.ValidateProfileName(name); err != nil {
+			return TransferError(err.Error())
+		}
+	}
+
+	return c.Store.Rename(
+		ctx,
+		from,
+		to,
 	)
 }
 

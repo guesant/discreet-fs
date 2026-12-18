@@ -19,30 +19,57 @@ package cli
 import (
 	"encoding/json"
 
+	profiletransfer "github.com/guesant/discreet-fs/src/internal/application/commands/profile"
+
 	"github.com/spf13/cobra"
 
 	"github.com/guesant/discreet-fs/src/internal/application/ports/inbound"
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 )
 
-func newValidateCommand(validator inbound.MountValidator) *cobra.Command {
-	config := mount.Config{Mode: mount.Foreground}
+func newValidateCommand(
+	validator inbound.MountValidator,
+	profiles inbound.ProfileQueries,
+) *cobra.Command {
+	var profile string
+	var flags mount.Config
 	cmd := &cobra.Command{
-		Use:   "validate SOURCE TARGET",
+		Use:   "validate [SOURCE TARGET]",
 		Short: "Validate and print mount configuration without mounting",
-		Args:  exactArgs(sourceTargetArgs),
+		Args: profileArgs(
+			sourceTargetArgs,
+			0,
+		),
 		RunE: func(
 			cmd *cobra.Command,
 			args []string,
 		) error {
 			if err := validateProjectionFlags(
 				cmd,
-				config.Projection,
+				flags.Projection,
 			); err != nil {
 				return err
 			}
 
-			config.Source, config.Target = args[0], args[1]
+			config := flags
+
+			if cmd.Flags().Changed(profileCommandName) {
+				saved, err := mountProfile(
+					cmd,
+					profiles,
+					profile,
+				)
+
+				if err != nil {
+					return err
+				}
+
+				config = saved
+			} else {
+				config.Source, config.Target = args[0], args[1]
+			}
+
+			config.Mode = mount.Foreground
 
 			if _, err := config.Validated(); err != nil {
 				return &UsageError{cause: err}
@@ -61,18 +88,27 @@ func newValidateCommand(validator inbound.MountValidator) *cobra.Command {
 			}
 
 			validated.Mode = ""
+
+			if Redacted(cmd) {
+				validated = profiletransfer.HideConfig(validated)
+			}
+
 			return json.NewEncoder(cmd.OutOrStdout()).Encode(validated)
 		},
 	}
 	addProjectionFlags(
 		cmd,
-		&config.Projection,
+		&flags.Projection,
 	)
 	cmd.Flags().BoolVar(
-		&config.ReadOnly,
+		&flags.ReadOnly,
 		readOnlyFlag,
 		false,
 		"Check configuration for a read-only mount",
+	)
+	addProfileFlag(
+		cmd,
+		&profile,
 	)
 	return cmd
 }

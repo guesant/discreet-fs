@@ -1,9 +1,13 @@
-# Proposed Privacy Integration
+# Privacy Integration
 
-Privacy Integration is a proposal for optional desktop integrations that
-reduce source or mount path exposure in selected components.
-The current CLI and TUI have no provider operations. The public
-[privacy limitations](../concepts/privacy.md) apply to current mounts.
+DiscreetFS exposes desktop privacy operations through `discreetfs privacy`.
+The CLI integrates with the existing desktop adapter. Provider detection,
+coverage, audit, source preparation and history cleanup are explicitly scoped
+to the chosen operation. See [Native integrations](../guides/native-integrations.md)
+for current coverage and [Privacy limitations](../concepts/privacy.md) for the
+mount's exposure model.
+
+## Extended provider proposal
 
 ## Provider boundaries
 

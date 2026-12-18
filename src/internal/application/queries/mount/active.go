@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"syscall"
 
 	"github.com/guesant/discreet-fs/src/internal/application/ports/outbound"
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
@@ -72,14 +73,14 @@ func (a Active) Inspect(
 		}
 	}
 
-	return mount.Active{}, errors.New("no managed mount at that target")
+	return mount.Active{}, mount.ErrNoManagedMount
 }
 
 func (a Active) details(
 	ctx context.Context,
 	active mount.Active,
 ) mount.Active {
-	if active.State == "mounted" {
+	if active.State == mount.StateMounted {
 		if config, err := a.Control.Config(
 			ctx,
 			active,
@@ -89,6 +90,16 @@ func (a Active) details(
 				ctx,
 				active,
 			)
+		} else if errors.Is(
+			err,
+			syscall.ENOTCONN,
+		) {
+			active.State = mount.StateDisconnected
+		} else if errors.Is(
+			err,
+			mount.ErrInvalidMount,
+		) {
+			active.State = mount.StateInvalid
 		}
 	}
 

@@ -18,7 +18,13 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"strings"
+
+	"github.com/guesant/discreet-fs/src/internal/adapters/inbound/diagnostic"
+
+	profilecommand "github.com/guesant/discreet-fs/src/internal/application/commands/profile"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -27,6 +33,7 @@ import (
 )
 
 const (
+	keyPrivacy      = "ctrl+r"
 	emptyProjection = "No directories to project."
 	readWriteLabel  = "read-write"
 	readOnlyLabel   = "read-only"
@@ -42,6 +49,15 @@ const (
 )
 
 type Services struct {
+	StartPrivate      bool
+	InitialSource     string
+	InitialTarget     string
+	Profiles          inbound.ProfileQueries
+	Transfer          profilecommand.Transfer
+	InstallCompletion func(
+		context.Context,
+		string,
+	) error
 	PreviewOnly bool
 	Preview     inbound.ProjectionPreview
 	Paths       inbound.ProjectionPaths
@@ -62,10 +78,17 @@ const (
 	inspect
 	confirmUnmount
 	pickDirectory
+	profilesPage
+	doctorPage
+	stageFormPage
 )
 
 type model struct {
 	services      Services
+	private       bool
+	help          bool
+	helpOffset    int
+	stage         stageState
 	ctx           context.Context
 	screen        screen
 	cursor        int
@@ -77,6 +100,7 @@ type model struct {
 	loadingMounts bool
 	picker        directoryPicker
 	config        mount.Config
+	temporary     bool
 	mounts        []mount.Active
 	selected      mount.Active
 	lines         []string
@@ -105,6 +129,7 @@ func Run(
 	defer cancel()
 	m := &model{
 		services: services,
+		private:  services.StartPrivate,
 		ctx:      ctx,
 		width:    defaultTerminalWidth,
 		height:   defaultTerminalHeight,
@@ -119,6 +144,17 @@ func Run(
 		m.form = &m.drafts[previewMenuIndex]
 	}
 
+	if services.InitialSource != "" {
+		m.form.fields[sourceField].input.SetValue(services.InitialSource)
+		m.form.row = targetField
+		m.sidebar = false
+	}
+
+	if services.InitialTarget != "" {
+		m.page, m.screen, m.sidebar = manageMenuIndex, manage, false
+		m.selected.Target = services.InitialTarget
+	}
+
 	m.resizeInputs()
 	_, err := tea.NewProgram(
 		m,
@@ -129,7 +165,17 @@ func Run(
 	return err
 }
 
-func (*model) Init() tea.Cmd { return tea.RequestBackgroundColor }
+func (m *model) Init() tea.Cmd {
+	if m.services.InitialTarget != "" {
+		m.mounts = []mount.Active{m.selected}
+		return tea.Batch(
+			tea.RequestBackgroundColor,
+			m.inspect(),
+		)
+	}
+
+	return tea.RequestBackgroundColor
+}
 
 func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch message := message.(type) {
@@ -141,10 +187,18 @@ func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.resizeInputs()
 	case mountListResult:
 		m.applyMountList(message)
+	case stageResult:
+		m.applyStage(message)
 	case result:
 		m.applyResult(message)
 	case tea.PasteMsg:
-		if !m.busy && !m.sidebar && m.screen == editor && m.form.editing {
+		if !m.busy && !m.private && m.screen == stageFormPage && m.stage.preview == "" {
+			field, cmd := m.stage.fields[m.stage.field].Update(message)
+			m.stage.fields[m.stage.field] = field
+			return m, cmd
+		}
+
+		if !m.busy && !m.private && !m.sidebar && m.screen == editor && m.form.editing {
 			return m, m.updateInput(message)
 		}
 	case tea.KeyPressMsg:
@@ -167,6 +221,15 @@ func (m *model) applyResult(message result) {
 	m.status = message.status
 	m.statusError = message.err != nil
 
+	if m.statusError {
+		entry := diagnostic.For(message.err)
+		m.status = fmt.Sprintf(
+			sSText,
+			entry.Code,
+			m.status,
+		)
+	}
+
 	if message.err == nil {
 		if message.screen == manage && m.cursor >= len(message.mounts) {
 			m.cursor = max(
@@ -180,6 +243,7 @@ func (m *model) applyResult(message result) {
 
 		if message.config != nil {
 			m.config = *message.config
+			m.temporary = message.temporary
 		}
 
 		if message.picker != nil {
@@ -194,6 +258,14 @@ func (m *model) applyResult(message result) {
 
 func (m *model) key(key tea.KeyPressMsg) tea.Cmd {
 	name := key.String()
+
+	if m.helpKey(name) {
+		return nil
+	}
+
+	if handled, cmd := m.stageInput(key); handled {
+		return cmd
+	}
 
 	if m.sidebar {
 		return m.sidebarKey(name)
@@ -211,16 +283,7 @@ func (m *model) key(key tea.KeyPressMsg) tea.Cmd {
 	}
 
 	if name == keyEscape {
-		switch m.screen {
-		case pickDirectory:
-			m.returnFromPicker()
-		case review, preview:
-			m.screen = editor
-		case inspect, confirmUnmount:
-			m.screen = manage
-		}
-
-		m.status = ""
+		m.leaveScreen()
 		return nil
 	}
 
@@ -235,8 +298,10 @@ func (m *model) key(key tea.KeyPressMsg) tea.Cmd {
 		}
 
 		m.scroll(key.String())
-	case preview, inspect:
-		m.scroll(key.String())
+	case preview:
+		m.scroll(name)
+	case inspect:
+		return m.inspectKey(name)
 	case manage:
 		return m.manageKey(key.String())
 	case confirmUnmount:
@@ -246,6 +311,54 @@ func (m *model) key(key tea.KeyPressMsg) tea.Cmd {
 	}
 
 	return nil
+}
+
+func (m *model) helpKey(name string) bool {
+	if name == keyPrivacy {
+		m.help = false
+		return false
+	}
+
+	if name == "f1" && !m.private {
+		if m.help {
+			m.help = false
+		} else if m.screen != stageFormPage && (m.screen != editor || !m.form.editing) {
+			m.help, m.helpOffset = true, 0
+
+			for i, entry := range diagnostic.All() {
+				if strings.HasPrefix(
+					m.status,
+					"["+entry.Code+"]",
+				) {
+					m.helpOffset = i
+					break
+				}
+			}
+		}
+
+		return true
+	}
+
+	if m.help {
+		switch name {
+		case keyEscape:
+			m.help = false
+		case "up", "k":
+			m.helpOffset = max(
+				0,
+				m.helpOffset-1,
+			)
+		case keyDown, "j":
+			m.helpOffset = min(
+				len(diagnostic.All())-1,
+				m.helpOffset+1,
+			)
+		}
+
+		return true
+	}
+
+	return false
 }
 
 func (m *model) scroll(key string) {
@@ -271,7 +384,7 @@ func (m *model) scroll(key string) {
 	case review:
 		limit = len(
 			wrapRows(
-				describe(m.config),
+				m.reviewDescription(),
 				width,
 			),
 		) - max(
@@ -319,12 +432,27 @@ func (m *model) sidebarKey(key string) tea.Cmd {
 		)
 	case keyDown, "j":
 		page = min(
-			manageMenuIndex,
+			len(navigation)-1,
 			page+1,
 		)
 	}
 
-	if m.services.PreviewOnly || page == m.page {
+	if m.services.PreviewOnly {
+		if page == manageMenuIndex {
+			if page > m.page {
+				page++
+			} else {
+				page--
+			}
+		}
+
+		page = max(
+			previewMenuIndex,
+			page,
+		)
+	}
+
+	if page == m.page {
 		return nil
 	}
 
@@ -333,6 +461,16 @@ func (m *model) sidebarKey(key string) tea.Cmd {
 	m.loadingMounts = false
 	m.status, m.statusError = "", false
 	m.offset = 0
+
+	if page == profilesMenuIndex {
+		m.screen = profilesPage
+		return m.listProfiles()
+	}
+
+	if page == doctorMenuIndex {
+		m.screen = doctorPage
+		return m.runDoctor("")
+	}
 
 	if page == manageMenuIndex {
 		m.screen = manage
@@ -346,12 +484,74 @@ func (m *model) sidebarKey(key string) tea.Cmd {
 }
 
 type result struct {
-	config   *mount.Config
-	picker   *directoryPicker
-	selected *mount.Active
-	screen   screen
-	mounts   []mount.Active
-	lines    []string
-	status   string
-	err      error
+	temporary bool
+	config    *mount.Config
+	picker    *directoryPicker
+	selected  *mount.Active
+	screen    screen
+	mounts    []mount.Active
+	lines     []string
+	status    string
+	err       error
+}
+
+func (m *model) stageInput(key tea.KeyPressMsg) (bool, tea.Cmd) {
+	name := key.String()
+
+	if name == keyPrivacy {
+		m.private = !m.private
+
+		if m.private && m.screen == pickDirectory {
+			m.returnFromPicker()
+		}
+
+		return true, nil
+	}
+
+	if m.private && !m.sidebar {
+		if name == keyEscape || name == keyLeft {
+			m.sidebar = true
+		}
+
+		return true, nil
+	}
+
+	if !m.sidebar &&
+		(m.screen == profilesPage || m.screen == doctorPage || m.screen == stageFormPage) {
+		return true, m.stageKey(key)
+	}
+
+	return false, nil
+}
+
+func (m *model) inspectKey(name string) tea.Cmd {
+	switch name {
+	case "o":
+		return m.openMount()
+	case "t":
+		return m.openTerminal()
+	case "u":
+		m.screen = confirmUnmount
+	default:
+		m.scroll(name)
+	}
+
+	return nil
+}
+
+func (m *model) leaveScreen() {
+	switch m.screen {
+	case pickDirectory:
+		m.returnFromPicker()
+	case review, preview:
+		if m.page == profilesMenuIndex {
+			m.screen = profilesPage
+		} else {
+			m.screen = editor
+		}
+	case inspect, confirmUnmount:
+		m.screen = manage
+	}
+
+	m.status = ""
 }

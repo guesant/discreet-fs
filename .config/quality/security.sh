@@ -86,7 +86,7 @@ run_go_vulnerability_checks() {
   run_scanner \
     govulncheck \
     -format=sarif \
-    ./... >.build/ci-reports/govulncheck.sarif
+    ./... >.build/reports/ci/govulncheck.sarif
 }
 
 run_osv_scan() {
@@ -99,7 +99,7 @@ run_osv_scan() {
     --format \
     sarif \
     --output-file \
-    .build/ci-reports/osv.sarif
+    .build/reports/ci/osv.sarif
 }
 
 run_trivy_vulnerability_scan() {
@@ -121,7 +121,7 @@ run_trivy_vulnerability_scan() {
     --format \
     sarif \
     --output \
-    .build/ci-reports/trivy.sarif \
+    .build/reports/ci/trivy.sarif \
     .
 }
 
@@ -135,7 +135,7 @@ run_semgrep_scan() {
     --config \
     .config/quality/semgrep.yaml \
     --sarif-output \
-    .build/ci-reports/semgrep.sarif \
+    .build/reports/ci/semgrep.sarif \
     src \
     tools/gostyle \
     tools/shellstyle
@@ -154,20 +154,20 @@ run_sbom_scan() {
     --format \
     cyclonedx \
     --output \
-    .build/ci-reports/dependencies.cdx.json \
+    .build/reports/ci/dependencies.cdx.json \
     .
 }
 
 main() {
   local status=0
 
-  mkdir -p .build/ci-reports
+  mkdir -p .build/reports/ci
 
   run_go_vulnerability_checks
 
   source_directory=$(mktemp -d)
 
-  report_path="${PWD}/.build/ci-reports/gitleaks.sarif"
+  report_path="${PWD}/.build/reports/ci/gitleaks.sarif"
 
   trap 'rm -rf -- "${source_directory}"' EXIT
 

@@ -77,3 +77,9 @@ ownership and readiness.
   ```bash
   fusermount3 -u ~/Workspace
   ```
+
+## Open or diagnose a managed mount
+
+Run `discreetfs open TARGET` from a graphical Linux session to open an
+active mount. Run `discreetfs doctor` to check the local FUSE setup, or
+`discreetfs doctor TARGET` to check a specific managed mount.

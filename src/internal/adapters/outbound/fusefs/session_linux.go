@@ -50,27 +50,33 @@ func (Session) Serve(
 	}
 
 	options, combined := mountOptions(config)
-	watcher := watchSource(
-		ctx,
-		config.Source,
-	)
+	var watcher *fsnotify.Watcher
+	var initial os.FileInfo
 
-	if watcher != nil {
-		defer closeWatcher(
+	if config.Source != "" {
+		watcher = watchSource(
 			ctx,
-			watcher,
+			config.Source,
 		)
-	}
 
-	initial, err := os.Stat(config.Source)
+		if watcher != nil {
+			defer closeWatcher(
+				ctx,
+				watcher,
+			)
+		}
 
-	if err != nil {
-		slog.DebugContext(
-			ctx,
-			"could not read initial projection metadata",
-			logErrorKey,
-			err,
-		)
+		var err error
+		initial, err = os.Stat(config.Source)
+
+		if err != nil {
+			slog.DebugContext(
+				ctx,
+				"could not read initial projection metadata",
+				logErrorKey,
+				err,
+			)
+		}
 	}
 
 	tree, err := build(ctx)

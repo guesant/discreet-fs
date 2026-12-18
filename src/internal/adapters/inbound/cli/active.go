@@ -20,8 +20,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"text/tabwriter"
+
+	profiletransfer "github.com/guesant/discreet-fs/src/internal/application/commands/profile"
 
 	"github.com/spf13/cobra"
 
@@ -43,6 +46,12 @@ func newListCommand(query inbound.MountQueries) *cobra.Command {
 
 			if err != nil {
 				return &CommandError{Message: "could not list mounts", Cause: err}
+			}
+
+			if Redacted(cmd) {
+				for i := range active {
+					active[i] = hideActive(active[i])
+				}
 			}
 
 			if structured {
@@ -107,45 +116,23 @@ func newInspectCommand(query inbound.MountQueries) *cobra.Command {
 
 			if err != nil {
 				return &CommandError{
-					Message: "could not inspect managed mount",
+					Message: couldNotInspectManagedMountText,
 					Cause:   err,
 				}
+			}
+
+			if Redacted(cmd) {
+				active = hideActive(active)
 			}
 
 			if structured {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(active)
 			}
 
-			_, err = fmt.Fprintf(
+			return writeMountInspection(
 				cmd.OutOrStdout(),
-				"Target: %q\nMount ID: %d\nAccess: %s\nState: %s\n",
-				active.Target,
-				active.ID,
-				access(active),
-				active.State,
+				active,
 			)
-
-			if err != nil || active.Config == nil {
-				return err
-			}
-
-			_, err = fmt.Fprintf(
-				cmd.OutOrStdout(),
-				"Source: %q\nStrategy: %s\nExecution: %s\n",
-				active.Config.Source,
-				active.Config.Projection.Strategy,
-				active.Config.Mode,
-			)
-
-			if err == nil && active.ProjectionStale {
-				_, err = fmt.Fprintln(
-					cmd.OutOrStdout(),
-					"Projection refresh failed. "+
-						"Showing the last valid snapshot.",
-				)
-			}
-
-			return err
 		},
 	}
 	cmd.Flags().BoolVar(
@@ -191,7 +178,7 @@ func newUnmountCommand(stop inbound.MountStopper) *cobra.Command {
 
 			if err != nil {
 				return &CommandError{
-					Message: "could not unmount one or more managed mounts",
+					Message: "could not unmount. " + mount.Recovery(err),
 					Cause:   err,
 				}
 			}
@@ -230,7 +217,7 @@ func newReloadCommand(command inbound.MountReloader) *cobra.Command {
 				args[0],
 			); err != nil {
 				return &CommandError{
-					Message: "could not refresh mounted projection",
+					Message: "could not refresh. " + mount.Recovery(err),
 					Cause:   err,
 				}
 			}
@@ -238,4 +225,75 @@ func newReloadCommand(command inbound.MountReloader) *cobra.Command {
 			return nil
 		},
 	}
+}
+
+func hideActive(active mount.Active) mount.Active {
+	active.Target = profiletransfer.Redacted
+
+	if active.Config != nil {
+		config := profiletransfer.HideConfig(*active.Config)
+		active.Config = &config
+	}
+
+	return active
+}
+
+const (
+	couldNotInspectManagedMountText = "could not inspect managed mount"
+)
+
+func writeMountInspection(
+	output io.Writer,
+	active mount.Active,
+) error {
+	_, err := fmt.Fprintf(
+		output,
+		"Target: %q\nMount ID: %d\nAccess: %s\nState: %s\n",
+		active.Target,
+		active.ID,
+		access(active),
+		active.State,
+	)
+
+	if err != nil || active.Config == nil {
+		return err
+	}
+
+	if active.Config.Source != "" {
+		if _, err := fmt.Fprintf(
+			output,
+			"Source: %q\n",
+			active.Config.Source,
+		); err != nil {
+			return err
+		}
+	}
+
+	for _, source := range active.Config.Sources {
+		if _, err := fmt.Fprintf(
+			output,
+			"Source (%s): %q\n",
+			source.Selector,
+			source.Path,
+		); err != nil {
+			return err
+		}
+	}
+
+	_, err = fmt.Fprintf(
+		output,
+		"Strategy: %s\nExecution: %s\n",
+		active.Config.Projection.Strategy,
+		active.Config.Mode,
+	)
+
+	if err == nil && active.ProjectionStale {
+		_, err = fmt.Fprintln(
+			output,
+			"Projection refresh failed. "+
+				"Showing the last valid snapshot.",
+		)
+	}
+
+	return err
 }

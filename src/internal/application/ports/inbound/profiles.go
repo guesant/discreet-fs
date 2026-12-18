@@ -23,6 +23,15 @@ import (
 )
 
 type ProfileCommands interface {
+	Rename(
+		ctx context.Context,
+		from,
+		to string,
+	) error
+	Create(
+		context.Context,
+		mount.Profile,
+	) error
 	Save(
 		ctx context.Context,
 		profile mount.Profile,

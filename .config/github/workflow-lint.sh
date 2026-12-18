@@ -44,7 +44,7 @@ audit_workflows() (
       - \
       https://api.github.com/rate_limit
 
-  mkdir -p .build/ci-reports
+  mkdir -p .build/reports/ci
 
   zizmor \
     --config \
@@ -55,7 +55,7 @@ audit_workflows() (
     --min-severity=informational \
     --min-confidence=low \
     --format=sarif \
-    . >.build/ci-reports/zizmor.sarif
+    . >.build/reports/ci/zizmor.sarif
 )
 
 lint_workflows() (
@@ -63,9 +63,9 @@ lint_workflows() (
   # Both spellings resolve to the caller commit in these workflows.
   local directory workflow
 
-  mkdir -p .build || return
+  mkdir -p .build/tmp || return
 
-  directory=$(mktemp -d .build/actionlint.XXXXXXXX) || return
+  directory=$(mktemp -d .build/tmp/actionlint.XXXXXXXX) || return
 
   trap 'rm -rf -- "${directory}"' EXIT
 

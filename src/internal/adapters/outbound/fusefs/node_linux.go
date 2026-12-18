@@ -156,10 +156,15 @@ func (n *synthetic) Lookup(
 		return cached.inode, 0
 	}
 
-	source := filepath.Join(
-		n.source,
-		child.Source,
-	)
+	source := child.RealPath
+
+	if source == "" {
+		source = filepath.Join(
+			n.source,
+			child.Source,
+		)
+	}
+
 	var stat syscall.Stat_t
 
 	if err := syscall.Lstat(
@@ -269,10 +274,16 @@ func (n *synthetic) Statfs(
 	_ context.Context,
 	out *fuse.StatfsOut,
 ) syscall.Errno {
+	source := n.source
+
+	if source == "" {
+		source = filepath.Dir(n.projection.config.Target)
+	}
+
 	var stat syscall.Statfs_t
 
 	if err := syscall.Statfs(
-		n.source,
+		source,
 		&stat,
 	); err != nil {
 		return fs.ToErrno(err)

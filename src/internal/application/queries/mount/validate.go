@@ -39,10 +39,9 @@ func (v Validation) Validate(
 		return mount.Config{}, err
 	}
 
-	if _, err := v.Projection.Preview(
+	if _, err := v.Projection.PreviewConfig(
 		ctx,
-		config.Source,
-		config.Projection,
+		config,
 	); err != nil {
 		return mount.Config{}, err
 	}

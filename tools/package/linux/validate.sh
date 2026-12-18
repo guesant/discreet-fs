@@ -41,6 +41,8 @@ validate_installers() {
   apt-get update -qq
   apt-get install -y "$1"
   discreetfs --version
+  test -f /usr/share/applications/io.github.guesant.discreetfs.desktop
+  test -f /usr/share/man/man1/discreetfs.1
   apt-get install -y --reinstall "$1"
   apt-get remove -y discreetfs
   hash -r
@@ -60,6 +62,8 @@ validate_installers() {
     '
   dnf install -y "$1"
   discreetfs --version
+  test -f /usr/share/applications/io.github.guesant.discreetfs.desktop
+  test -f /usr/share/man/man1/discreetfs.1
   dnf reinstall -y "$1"
   dnf remove -y discreetfs
   hash -r

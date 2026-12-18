@@ -17,7 +17,6 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -25,6 +24,9 @@ import (
 	"syscall"
 
 	"github.com/spf13/cobra"
+
+	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/desktop"
+	"github.com/guesant/discreet-fs/src/internal/adapters/outbound/filesystem"
 
 	"github.com/guesant/discreet-fs/src/internal/application/ports/inbound"
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
@@ -38,31 +40,36 @@ func newMountCommand(
 	profiles inbound.ProfileQueries,
 ) *cobra.Command {
 	var config mount.Config
-	var foreground, background bool
+	var foreground, background, safe, temporary bool
 	var profileName string
 	cmd := &cobra.Command{
-		Use:   "mount [SOURCE TARGET]",
+		Use:   "mount [SOURCE [TARGET]]",
 		Short: "Mount a directory projection",
 		Args: func(
 			cmd *cobra.Command,
 			args []string,
 		) error {
-			if cmd.Flags().Changed(profileCommandName) {
-				return noArgs(
-					cmd,
-					args,
-				)
-			}
-
-			return exactArgs(sourceTargetArgs)(
+			return mountArguments(
 				cmd,
 				args,
+				temporary,
 			)
 		},
 		RunE: func(
 			cmd *cobra.Command,
 			args []string,
 		) error {
+			if (safe || temporary) && background {
+				return &UsageError{
+					cause: errors.New(
+						"--safe and --temporary require foreground " +
+							"execution",
+					),
+				}
+			}
+
+			foreground := foreground || safe || temporary
+
 			if foreground == background {
 				return &UsageError{
 					cause: errors.New(
@@ -72,68 +79,56 @@ func newMountCommand(
 				}
 			}
 
-			requested := config
+			var source string
 
-			if cmd.Flags().Changed(profileCommandName) {
-				saved, err := mountProfile(
-					cmd,
-					profiles,
-					profileName,
-				)
-
-				if err != nil {
-					return err
-				}
-
-				requested = saved
-			} else {
-				if err := validateProjectionFlags(
-					cmd,
-					requested.Projection,
-				); err != nil {
-					return err
-				}
-
-				requested.Source, requested.Target = args[0], args[1]
+			if len(args) != 0 {
+				source = args[0]
 			}
 
+			requested, err := pathConfig(
+				cmd,
+				profiles,
+				profileName,
+				config,
+				source,
+			)
+
+			if err != nil {
+				return err
+			}
+
+			if len(args) == sourceTargetArgs {
+				requested.Target = args[1]
+			}
+
+			requested.ReadOnly = requested.ReadOnly || safe
 			requested.Mode = mount.Foreground
 
 			if background {
 				requested.Mode = mount.Background
 			}
 
-			validated, err := requested.Validated()
-
-			if err != nil {
-				return &UsageError{cause: err}
-			}
-
-			ctx, stop := signal.NotifyContext(
-				cmd.Context(),
-				os.Interrupt,
-				syscall.SIGTERM,
-			)
-			defer stop()
-
-			if err := server.Start(
-				ctx,
-				validated,
-				func() error {
-					_, err := fmt.Fprintln(
-						cmd.OutOrStdout(),
-						"Mount ready",
-					)
-					return err
-				},
-			); err != nil {
-				return mountError(
-					"could not mount projection",
-					err,
+			if temporary {
+				return filesystem.WithTemporaryMountPoint(
+					requested.Source,
+					func(target string) error {
+						requested.Target = target
+						return startMount(
+							cmd,
+							server,
+							requested,
+							true,
+						)
+					},
 				)
 			}
 
-			return nil
+			return startMount(
+				cmd,
+				server,
+				requested,
+				false,
+			)
 		},
 	}
 	addProjectionFlags(
@@ -164,7 +159,67 @@ func newMountCommand(
 		false,
 		readOnlyFlagHelp,
 	)
+	cmd.Flags().BoolVar(
+		&safe,
+		"safe",
+		false,
+		"Mount read-only in the foreground",
+	)
+	cmd.Flags().BoolVar(
+		&temporary,
+		"temporary",
+		false,
+		"Create a private mount point for this foreground session",
+	)
 	return cmd
+}
+
+func startMount(
+	cmd *cobra.Command,
+	server inbound.MountStarter,
+	config mount.Config,
+	temporary bool,
+) error {
+	validated, err := config.Validated()
+
+	if err != nil {
+		return &UsageError{cause: err}
+	}
+
+	ctx, stop := signal.NotifyContext(
+		cmd.Context(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
+	err = server.Start(
+		ctx,
+		validated,
+		func() error {
+			if temporary && !Redacted(cmd) {
+				if _, err := fmt.Fprintln(
+					cmd.OutOrStdout(),
+					escapePath(validated.Target),
+				); err != nil {
+					return err
+				}
+			}
+
+			return reportMountReady(
+				cmd,
+				validated.Mode == mount.Foreground,
+			)
+		},
+	)
+
+	if err != nil {
+		return mountError(
+			"could not mount projection",
+			err,
+		)
+	}
+
+	return nil
 }
 
 func mountProfile(
@@ -206,31 +261,54 @@ func mountError(
 	message string,
 	err error,
 ) error {
-	var pathError mount.PathError
-	var treeError projection.TreeError
-
-	switch {
-	case errors.As(
-		err,
-		&pathError,
-	):
-		message += ": " + pathError.Error()
-	case errors.As(
-		err,
-		&treeError,
-	):
-		message += ": " + treeError.Error()
-	case errors.Is(
-		err,
-		context.DeadlineExceeded,
-	):
-		message += ": startup timed out"
-	case errors.Is(
-		err,
-		context.Canceled,
-	):
-		message += ": canceled"
+	if treeError, ok := errors.AsType[projection.TreeError](err); ok {
+		message += ": " + treeError.Error() +
+			". Check the source directory names and projection options."
+	} else {
+		message += ". " + mount.Recovery(err)
 	}
 
 	return &CommandError{Message: message, Cause: err}
+}
+
+func reportMountReady(
+	cmd *cobra.Command,
+	foreground bool,
+) error {
+	if foreground {
+		if err := desktop.NotifyReady(); err != nil {
+			return err
+		}
+	}
+
+	_, err := fmt.Fprintln(
+		cmd.OutOrStdout(),
+		"Mount ready",
+	)
+	return err
+}
+
+func mountArguments(
+	cmd *cobra.Command,
+	args []string,
+	temporary bool,
+) error {
+	if temporary && !cmd.Flags().Changed(profileCommandName) {
+		return exactArgs(1)(
+			cmd,
+			args,
+		)
+	}
+
+	if cmd.Flags().Changed(profileCommandName) {
+		return noArgs(
+			cmd,
+			args,
+		)
+	}
+
+	return exactArgs(sourceTargetArgs)(
+		cmd,
+		args,
+	)
 }

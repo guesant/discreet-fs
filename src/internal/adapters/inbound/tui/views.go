@@ -21,6 +21,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/guesant/discreet-fs/src/internal/adapters/inbound/diagnostic"
+
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -28,7 +30,13 @@ import (
 	"github.com/guesant/discreet-fs/src/internal/domain/mount"
 )
 
-var navigation = [...]string{"Create mount", "Preview projection", "Manage mounts"}
+var navigation = [...]string{
+	"Create mount",
+	"Preview projection",
+	"Manage mounts",
+	"Profiles",
+	"Doctor",
+}
 
 type screenView struct {
 	title string
@@ -61,8 +69,8 @@ func (m *model) render() string {
 
 	height := m.height - chromeRows
 
-	if m.sidebar {
-		view.keys = "↑↓ Page  → Content  q Quit"
+	if m.sidebar && !m.help {
+		view.keys = "↑↓ Page  → Content  Ctrl+R Privacy  q Quit"
 	}
 
 	body := m.workArea(
@@ -86,7 +94,7 @@ func (m *model) render() string {
 			" ",
 			body,
 		)
-	} else if m.sidebar {
+	} else if m.sidebar && !m.help {
 		body = m.theme.panel(
 			"Workspace •",
 			m.navigationRows(m.width-frameColumns),
@@ -107,7 +115,7 @@ func (m *model) render() string {
 				m.width,
 			),
 			fit(
-				m.theme.accent.Render("Keys")+"  "+view.keys,
+				m.theme.accent.Render("F1 Help")+"  "+view.keys,
 				m.width,
 			),
 		},
@@ -125,7 +133,7 @@ func (m *model) workArea(
 		!m.sidebar,
 	)
 
-	if m.screen == manage && m.width >= splitMinWidth {
+	if !m.help && !m.private && m.screen == manage && m.width >= splitMinWidth {
 		listWidth := width / comparisonPanels
 		infoWidth := width - listWidth - panelGap
 		list := m.theme.panel(
@@ -184,7 +192,7 @@ func (m *model) navigationRows(width int) []string {
 	)
 
 	for index, label := range navigation {
-		if m.services.PreviewOnly && index != previewMenuIndex {
+		if m.services.PreviewOnly && (index == 0 || index == manageMenuIndex) {
 			continue
 		}
 
@@ -205,6 +213,8 @@ func (m *model) statusLine() string {
 	switch {
 	case m.busy || (m.page == manageMenuIndex && m.loadingMounts):
 		return m.theme.warning.Render("Working…")
+	case m.private:
+		return m.theme.dim.Render("Privacy mode · Ctrl+R shows data")
 	case m.status != "" && m.statusError:
 		return m.theme.failure.Render("Error · " + m.status)
 	case m.status != "":
@@ -215,12 +225,46 @@ func (m *model) statusLine() string {
 }
 
 func (m *model) screenView() screenView {
+	if m.help {
+		entries := diagnostic.All()
+		rows := make(
+			[]string,
+			0,
+			len(entries)-m.helpOffset,
+		)
+
+		for _, entry := range entries[m.helpOffset:] {
+			rows = append(
+				rows,
+				wrapRows(
+					entry.Code+"  "+entry.Hint,
+					max(
+						1,
+						m.contentWidth()-frameColumns,
+					),
+				)...,
+			)
+		}
+
+		return screenView{"Offline error help", "↑↓ Scroll  F1/Esc Back", rows}
+	}
+
 	width := max(
 		1,
 		m.contentWidth()-frameColumns,
 	)
 
+	if m.private {
+		return screenView{
+			"DiscreetFS privacy mode",
+			"Ctrl+R Show data  ← Sidebar",
+			[]string{"[redacted]", "Paths and identifying names are hidden."},
+		}
+	}
+
 	switch m.screen {
+	case profilesPage, doctorPage, stageFormPage:
+		return m.stageView()
 	case editor:
 		title := navigation[0]
 
@@ -228,7 +272,13 @@ func (m *model) screenView() screenView {
 			title = navigation[previewMenuIndex]
 		}
 
-		return screenView{title, m.formKeys(), m.formRows(width)}
+		keys := m.formKeys()
+
+		if !m.form.preview && !m.form.editing {
+			keys += "  Ctrl+S Suggest  Ctrl+T Temporary read-only"
+		}
+
+		return screenView{title, keys, m.formRows(width)}
 	case pickDirectory:
 		return screenView{
 			"Choose directory",
@@ -247,12 +297,17 @@ func (m *model) screenView() screenView {
 		keys := "← Sidebar  r Refresh"
 
 		if len(m.mounts) > 0 {
-			keys = "← Sidebar  ↑↓ Move  ↵ Inspect  l Reload  u Unmount  r List"
+			keys = "↑↓ Move  ↵ Inspect  o Open  t Terminal  d Doctor  l Reload  u " +
+				"Unmount  r List"
 		}
 
 		return screenView{"Active mounts", keys, m.mountRows(width)}
 	case inspect:
-		return screenView{"Mount details", "↑↓ Scroll  Esc Back", m.inspectRows(width)}
+		return screenView{
+			"Mount details",
+			"↑↓ Scroll  o Open  t Terminal  u Unmount  Esc Back",
+			m.inspectRows(width),
+		}
 	case confirmUnmount:
 		rows := wrapRows(
 			"Unmount "+strconv.Quote(m.selected.Target)+"?",
@@ -585,7 +640,7 @@ func (m *model) mountDetails(
 
 func (m *model) reviewRows(width int) []string {
 	rows := wrapRows(
-		describe(m.config),
+		m.reviewDescription(),
 		width,
 	)
 	size := max(

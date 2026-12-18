@@ -19,6 +19,7 @@ package bootstrap
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"os/signal"
@@ -53,11 +54,13 @@ func runWorker(
 		syscall.SIGTERM,
 	)
 	defer stop()
+	ready := false
 
 	if err := server.Serve(
 		ctx,
 		config,
 		func() error {
+			ready = true
 			_, err := io.WriteString(
 				output,
 				process.Ready,
@@ -65,6 +68,16 @@ func runWorker(
 			return err
 		},
 	); err != nil {
+		if !ready {
+			if _, writeErr := fmt.Fprintf(
+				output,
+				"err%c\n",
+				mount.StartupReason(err),
+			); writeErr != nil {
+				return 1
+			}
+		}
+
 		return 1
 	}
 

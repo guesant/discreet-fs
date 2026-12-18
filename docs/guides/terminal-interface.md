@@ -32,6 +32,9 @@ mount configuration. For a mount, choose foreground or background before
 confirming the review. A foreground mount takes over the terminal while
 serving. A background mount can continue after you leave the TUI.
 
+In **Create mount**, press Ctrl+S to fill in an unused mount point outside the source directory. Create that directory before mounting. Press Ctrl+T to review
+a temporary read-only mount that creates and cleans up its own mount point.
+
 ## Manage active mounts
 
 In **Manage mounts**, use Up and Down to select a mount, Enter to inspect, `r`
@@ -41,3 +44,26 @@ Narrow layouts identify the active section in the header.
 
 Use the [mount guide](mounting.md) for path requirements and recovery, or the
 [CLI reference](../reference/cli.md) to manage mounts from scripts.
+
+## Profiles, diagnostics, and sharing
+
+In **Manage mounts**, press `o` to open the selected mount in your file
+manager, `t` to open a terminal there, or `d` to diagnose it. Choose **Doctor** in the sidebar to run
+general checks, or press `c` there to select a shell and install completion.
+
+Choose **Profiles** to list saved profiles. Press `d` to duplicate the
+selection, `i` to import JSON with optional path overrides, `x` to export,
+or uppercase `X` to export with identifying values hidden. Press `n` to rename
+the selection, `a` to review mounting all saved profiles in the background,
+or `m` to review one mount. Enter `safe` for a read-only foreground mount at
+the saved target, or `temporary` for a read-only mount with its own target.
+
+Use `v` to list projected paths for an original file or directory, `b` for
+the reverse translation, and `c` to copy an absolute projected path. Use the
+index shown by `v` when a source path appears in both projection views.
+
+Press F1 to look up error codes and recovery steps offline.
+
+Press Ctrl+R to hide sensitive data in the TUI before sharing your screen.
+Press it again to resume editing and browsing. An external file manager
+shows the real mount path.

@@ -50,7 +50,7 @@ validate_builtin_arguments() {
   shift
 
   case ${command} in
-    test | mod-tidy)
+    clean | test | mod-tidy)
       (($# == 0))
       ;;
     exec)
@@ -110,6 +110,14 @@ dispatch_task() {
 
   if [[ ${command} == check || ${command} == workflow-lint ]]; then
     run_audit_task "${command}" "$@"
+
+    return
+  fi
+
+  if [[ ${command} == clean ]]; then
+    run_task \
+      bash \
+      .config/lima/guest-clean.sh
 
     return
   fi

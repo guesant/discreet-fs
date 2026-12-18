@@ -19,9 +19,9 @@ set -euo pipefail
 
 output=${1:?Expected output manifest path}
 
-mkdir -p .build
+mkdir -p .build/tmp
 
-temporary=$(mktemp -d "${PWD}/.build/reproduce.XXXXXXXX")
+temporary=$(mktemp -d "${PWD}/.build/tmp/reproduce.XXXXXXXX")
 
 export GOENV=off GOFLAGS='' GOTOOLCHAIN=local CGO_ENABLED=0 LC_ALL=C TZ=UTC
 
