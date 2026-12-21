@@ -10,7 +10,7 @@
     "stylelint": "16.26.1"
   },
   "overrides": {
-    "fastq": "1.20.3",
+    "fastq": "1.20.4",
     "micromark-extension-math": {
       "katex": "0.19.1"
     }
