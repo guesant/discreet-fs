@@ -206,7 +206,7 @@ specifiers = ["6.3.0"]
 uvx_args = "--python /usr/bin/python3"
 
 [[tools."pipx:semgrep"]]
-version = "1.150.0"
+version = "1.189.0"
 backend = "pipx:semgrep"
 specifiers = ["1.150.0"]
 
