@@ -4,7 +4,7 @@
   "devDependencies": {
     "@ast-grep/cli": "0.51.4",
     "@biomejs/biome": "2.6.11",
-    "jscpd": "5.4.3",
+    "jscpd": "5.4.4",
     "knip": "6.56.0",
     "markdownlint-cli2": "0.24.2",
     "stylelint": "16.26.1"
