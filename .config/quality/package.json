@@ -12,7 +12,7 @@
   "overrides": {
     "fastq": "1.20.5",
     "micromark-extension-math": {
-      "katex": "0.19.1"
+      "katex": "0.19.2"
     }
   }
 }
